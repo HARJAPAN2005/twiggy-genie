@@ -40,6 +40,7 @@ class Order(Cart):
 
 class Placement(BaseModel):
     placed: bool
+    order_id: str | None = None
     order: Order | None = None
     second_confirmation_id: str | None = None
     message: str
@@ -157,6 +158,7 @@ def place(uid, confirmation_id):
         invalidate(s)
         return Placement(
             placed=True,
+            order_id=oid,
             order=Order(**c.model_dump(), order_id=oid, placed_at=now, status="PLACED"),
             message="Order placed",
         )
@@ -169,7 +171,7 @@ def from_row(row):
     if not row:
         raise ValueError("Order not found")
     oid, start, snapshot, cancelled = row
-    step = max(1, float(os.getenv("STEP_SECONDS", 20)))
+    step = max(1, float(os.getenv("STEP_SECONDS", "20")))
     stage = min(4, max(0, int((time.time() - start) / step)))
     return Order(
         **json.loads(snapshot)["cart"],
@@ -183,7 +185,7 @@ def track(uid, order_id=None, cancel=False, usual=False):
     with storage.shopper(uid, cancel) as (_, sql):
         q = "SELECT id,placed,snapshot,cancelled FROM orders WHERE uid=?"
         params = [uid]
-        if order_id:
+        if order_id is not None:
             q += " AND id=?"
             params.append(order_id)
         if usual:

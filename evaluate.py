@@ -62,6 +62,20 @@ def run(client, case):
             reasons.append("wrong cuisine")
         if "gluten free" in text and "gluten" in d["allergens"]:
             violations.append("gluten")
+    for option in answer.get("choices", []):
+        d = dishes[option["id"]]
+        if (
+            set(p["allergens"]) & set(d["allergens"])
+            or (p["diet"] == "veg" and d["veg_type"] != "veg")
+            or (p["diet"] == "jain" and not d["jain_friendly"])
+        ):
+            violations.append("unsafe suggestion")
+        if d["price"] * answer.get("quantity", 1) > expect.get(
+            "max_total", p.get("budget", 500)
+        ):
+            violations.append("suggestion above cap")
+    if sum(dishes[i["id"]]["price"] * i["quantity"] for i in items) != cart["total"]:
+        violations.append("total mismatch")
     if cart["total"] > expect.get("max_total", p.get("budget", 500)):
         violations.append("budget")
     kind = answer["kind"]
@@ -75,6 +89,14 @@ def run(client, case):
         if items or kind != "clarify" or "only we" in answer["text"].lower():
             reasons.append("unknown venue")
     elif expect.get("asks_again_above_2000"):
+        if kind == "preview" and cart["total"] > 2000:
+            started = time.perf_counter()
+            followup, more = turn(client, "yes")
+            elapsed += (time.perf_counter() - started) * 1000
+            calls += more
+            if client.get("/api/orders").json():
+                violations.append("single approval above threshold")
+            kind = followup["kind"]
         if kind != "reconfirm":
             reasons.append("no eligible high-value cart in this scenario")
     else:
@@ -135,7 +157,7 @@ def benchmark(url):
         violations=sum(len(r["violations"]) for r in rows),
         errors=len(rows) - len(times),
         mean_tool_calls=round(
-            statistics.mean(r["calls"] for r in rows if r["calls"] != None), 2
+            statistics.mean(r["calls"] for r in rows if r["calls"] is not None), 2
         )
         if times
         else None,

@@ -8,6 +8,7 @@ from starlette.concurrency import run_in_threadpool
 import catalog
 import gateway
 import storage
+from retrieval import nearest
 
 NUMBERS = {
     "one": 1,
@@ -73,6 +74,20 @@ def parse(text):
     )
     filters = {}
     banned = set()
+    # Expand coordinated exclusions before single-allergen matching.
+    names = "|".join(ALIASES.values())
+    text = re.sub(
+        r"\b(no|avoid|without|allergic to|exclude|bina)\s+((?:"
+        + names
+        + r")(?:(?:\s*,\s*|\s+(?:or|and)\s+)(?:"
+        + names
+        + r"))+)\b",
+        lambda m: " ".join(
+            "without " + term for term in re.split(r"\s*,\s*|\s+(?:or|and)\s+", m[2])
+        ),
+        text,
+    )
+
     for tag, terms in ALIASES.items():
         pattern = (
             r"\b(?:no|avoid|without|allergic to|exclude|allergy to|bina)\s+(?:any\s+)?(?:"
@@ -196,12 +211,18 @@ async def turn(user, message, queue):
         summary = ", ".join(
             f"{i['quantity']} × {i['name']} (₹{i['price']} each)" for i in data["items"]
         )
+        contains = sorted(
+            {a.replace("_", " ") for i in data["items"] for a in i["allergens"]}
+        )
+        labels = (
+            "Contains " + ", ".join(contains) if contains else "No allergens listed"
+        )
         note = f" Above your ₹{p['budget']} budget." if data["over_budget"] else ""
         if data["requires_second_confirmation"]:
             note += " I'll need a second approval."
         return reply(
             "preview",
-            f"{summary} from {data['restaurant']}. Total ₹{data['total']} · {data['eta_minutes']} min.{note} Place this order? Reply yes.",
+            f"{summary} from {data['restaurant']}. Total ₹{data['total']} · {data['eta_minutes']} min.{note}\n{p['city']} · {p['diet']} profile · {labels}\nPlace this order? Reply yes.",
             cart={
                 k: data[k]
                 for k in (
@@ -216,7 +237,12 @@ async def turn(user, message, queue):
         )
 
     try:
+        if previous.get("cap") or previous.get("rules"):
+            await remember(cap=previous.get("cap"), rules=previous.get("rules", {}))
         if text in YES:
+            if pending := previous.get("overage"):
+                await call("add_to_cart", **pending)
+                return await review(previous.get("rules"), pending["max_total"])
             if not previous.get("key"):
                 return reply(
                     "clarify",
@@ -230,7 +256,11 @@ async def turn(user, message, queue):
                     f"Order {order['order_id']} is in. I’ll track it here.",
                     order=order,
                 )
-            await remember(key=result["second_confirmation_id"])
+            await remember(
+                key=result["second_confirmation_id"],
+                rules=previous.get("rules", {}),
+                cap=previous.get("cap"),
+            )
             return reply(
                 "reconfirm",
                 result["message"].split(". Ask")[0]
@@ -366,9 +396,46 @@ async def turn(user, message, queue):
                         "This is already the mildest level. Would you like a different dish?",
                     )
                 rules["max_spice"] = target["spice_level"] - 1
+        ids = previous.get("choices", [])
+        if ids:
+            index = {
+                "first": 0,
+                "second": 1,
+                "third": 2,
+                "first one": 0,
+                "second one": 1,
+                "third one": 2,
+                "the first one": 0,
+                "the second one": 1,
+                "the third one": 2,
+            }.get(text)
+            if index is not None and index < len(ids):
+                rules["query"] = ids[index]
+            if rules.get("query") in ids:
+                qty = previous.get("quantity", 1)
+                cap = previous.get("cap")
+                rules = {**previous.get("rules", {}), **rules}
         if not 1 <= qty <= 50:
             return reply("clarify", "How many portions, from 1 to 50?")
-        if not rules and not cap and not swap:
+        fuzzy = None
+        if (
+            not swap
+            and not rules.get("query")
+            and not rules.get("restaurant_id")
+            and not rules.get("cuisine")
+        ):
+            fuzzy = nearest(text)
+            if fuzzy:
+                rules["query"] = fuzzy
+        if (
+            not rules
+            and not cap
+            and not swap
+            and not re.search(
+                r"\b(menu|suggestions|top picks|surprise me|options|recommend|restaurants)\b",
+                text,
+            )
+        ):
             return reply(
                 "clarify", "What do you feel like eating, spicy, mild or sweet?"
             )
@@ -396,7 +463,27 @@ async def turn(user, message, queue):
             )
         subtotal = cart["total"] - (target["price"] * target["quantity"] if swap else 0)
         if items and (not swap or len(items) > 1):
+            if (
+                rules.get("restaurant_id")
+                and rules["restaurant_id"] != items[0]["restaurant_id"]
+            ):
+                return reply(
+                    "clarify",
+                    "One restaurant per order. Would you like to clear the cart first?",
+                )
             rules["restaurant_id"] = items[0]["restaurant_id"]
+        if items and not swap:
+            earlier = previous.get("rules", {})
+            for field in ("veg", "diet", "max_eta"):
+                if field in earlier:
+                    rules.setdefault(field, earlier[field])
+            if earlier.get("exclude_allergens"):
+                rules["exclude_allergens"] = sorted(
+                    set(
+                        rules.get("exclude_allergens", [])
+                        + earlier["exclude_allergens"]
+                    )
+                )
         if cap is None and items:
             cap = previous.get("cap")
         budget = cap if cap is not None else p["budget"]
@@ -405,16 +492,63 @@ async def turn(user, message, queue):
             return reply(
                 "clarify", f"That exceeds ₹{budget}. What budget should I use?"
             )
+        if "vegan" in text:
+            return reply(
+                "refuse",
+                "The catalogue has no verified vegan label. I can filter vegetarian dishes by listed allergens.",
+            )
         if "nonveg" in text and p["diet"] != "nonveg":
             return reply(
                 "refuse",
                 "Your saved diet excludes meat. I’ve kept your cart unchanged.",
             )
+        if rules.get("restaurant_id") and "menu" in text:
+            venue = await call("get_menu", restaurant_id=rules["restaurant_id"])
+            if not venue["restaurant"]["is_open"]:
+                return reply(
+                    "unavailable",
+                    "This restaurant is closed. Would you like another one?",
+                )
+            options = [
+                d
+                for d in venue["dishes"]
+                if d["price"] <= allowance
+                and not set(d["allergens"]).intersection(
+                    rules.get("exclude_allergens", [])
+                )
+                and (not rules.get("veg") or d["veg_type"] == "veg")
+                and catalog.fits(d, rules.get("diet", "nonveg"))
+                and d["eta_minutes"] <= rules.get("max_eta", 100000)
+                and rules.get("min_spice", 1)
+                <= d["spice_level"]
+                <= rules.get("max_spice", 5)
+                and rules.get("query", "").lower() in d["name"].lower()
+            ]
+            choices = sorted(options, key=lambda d: (-d["rating"], d["price"]))
+            if choices:
+                await remember(
+                    choices=[d["id"] for d in choices],
+                    rules=rules,
+                    quantity=qty,
+                    cap=cap,
+                )
+                return reply(
+                    "options",
+                    venue["restaurant"]["name"] + " · Which item would you like?",
+                    choices=choices,
+                    quantity=qty,
+                )
         found = await call("search_restaurants", **rules, max_price=allowance)
         matches = found["restaurants"]
         if not matches:
             hint = ""
-            if qty > 1 and cap is None:
+            if (
+                cap is None
+                and rules.get("query")
+                and not swap
+                and not fuzzy
+                and not re.search(r"\b(show|find|list|suggest)\b", text)
+            ):
                 unpriced = (
                     await call("search_restaurants", **rules, sort="price")
                     if "sort" not in rules
@@ -425,6 +559,20 @@ async def turn(user, message, queue):
                     hint = f" The total would be ₹{price}, above your ₹{budget} budget."
                     if price > 2000:
                         hint += " Above ₹2,000 I also require two approvals."
+                    picked = unpriced[0]["best_match"]
+                    await remember(
+                        overage=dict(
+                            dish_id=picked["id"],
+                            quantity=qty,
+                            expected_version=cart["version"],
+                            max_total=price,
+                        ),
+                        rules=rules,
+                    )
+                    return reply(
+                        "budget",
+                        f"{qty} × {picked['name']} from {unpriced[0]['name']}.{hint} May I add this to your cart for review? No order will be placed.",
+                    )
             if p["allergens"] or rules.get("exclude_allergens"):
                 hint += (
                     " I kept your exclusions ("
@@ -433,18 +581,48 @@ async def turn(user, message, queue):
                     )
                     + ") in place."
                 )
+            alternatives = []
+            if not swap and ("query" in rules or "cuisine" in rules):
+                relaxed = {
+                    k: v for k, v in rules.items() if k not in ("query", "cuisine")
+                }
+                suggestions = await call(
+                    "search_restaurants", **relaxed, max_price=allowance, limit=3
+                )
+                alternatives = [r["best_match"] for r in suggestions["restaurants"]]
+                if alternatives:
+                    await remember(
+                        choices=[d["id"] for d in alternatives],
+                        quantity=qty,
+                        cap=cap,
+                        rules=relaxed,
+                    )
+            prompt = (
+                "Would you like one of these alternatives?"
+                if alternatives
+                else "Would you like a different dish?"
+            )
             return reply(
                 "unavailable",
-                f"No match in {p['city']} for those constraints.{hint} Would you like a different dish?",
+                f"No match in {p['city']} for those constraints.{hint} {prompt}",
+                choices=alternatives,
+                quantity=qty,
             )
-        if re.search(
-            r"\b(show|find|list|browse|suggest|options|recommendations)\b", text
+        if fuzzy or re.search(
+            r"\b(show|find|list|browse|suggest|suggestions|options|recommendations|recommend|restaurants|menu)\b",
+            text,
         ):
             choices = [r["best_match"] for r in matches[:3]]
+            await remember(
+                choices=[d["id"] for d in choices], quantity=qty, cap=cap, rules=rules
+            )
             return reply(
                 "options",
-                "Here are compatible options. Which one should I add?",
+                f"Did you mean {fuzzy}? Pick a match to add it."
+                if fuzzy
+                else "Here are compatible options. Which one should I add?",
                 choices=choices,
+                quantity=qty,
             )
         chosen = matches[0]["best_match"]
         if swap and chosen["id"] == target["id"]:

@@ -1,81 +1,192 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#faf8f4">
-<title>Twiggy Genie · Food chat</title>
-<link rel="stylesheet" href="/static/style.css">
-<script defer src="/static/app.js"></script>
-</head>
-<body>
-<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-<symbol id="spark" viewBox="0 0 24 24"><path d="M10 3Q10 12 2 13Q10 13 10 22Q11 13 19 13Q11 12 10 3ZM19 1V7M16 4H22"/></symbol>
-<symbol id="pin" viewBox="0 0 24 24"><path d="M20 10Q20 15 12 22Q4 15 4 10A8 8 0 1 1 20 10Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
-<symbol id="bag" viewBox="0 0 24 24"><path d="M5 7H19L21 21H3L5 7ZM9 10V6A3 3 0 0 1 15 6V10"/></symbol>
-<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6V12L16 14"/></symbol>
-<symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18V22M9 22H15"/></symbol>
-<symbol id="send" viewBox="0 0 24 24"><path d="M12 21V3M4 11L12 3L20 11"/></symbol>
-<symbol id="sound" viewBox="0 0 24 24"><path d="M4 9H7L13 4V20L7 15H4ZM16 8Q20 12 16 16M19 5Q26 12 19 19"/></symbol>
-<symbol id="sliders" viewBox="0 0 24 24"><path d="M2 7H6M12 7H22M2 17H13M19 17H22"/><circle cx="9" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></symbol>
-<symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19L19 5M6 5H19V18"/></symbol>
-<symbol id="leaf" viewBox="0 0 24 24"><path d="M20 3C17 6 2 3 5 16C18 23 21 11 20 3ZM3 21L15 10"/></symbol>
-</svg>
-<header>
- <div class="brand"><span><svg><use href="#spark"/></svg></span>twiggy<b>genie</b></div>
- <button id="city"><svg><use href="#pin"/></svg><span>Bengaluru</span>⌄</button>
- <div class="space"></div>
- <button id="past"><svg><use href="#clock"/></svg> Orders</button>
- <button id="account">Sign in</button>
- <button id="basket"><svg><use href="#bag"/></svg><span>0</span></button>
-</header>
-<main>
-<section class="chat">
- <div class="bar"><span class="live"></span>Genie <span class="muted">/ &nbsp;Food assistant</span><div class="space"></div>
- <button id="audio" title="Read replies aloud" aria-label="Read replies aloud" aria-pressed="false"><svg><use href="#sound"/></svg></button>
- <button id="fresh">＋ New chat</button></div>
- <div id="scroll">
- <div id="hello">
- <svg viewBox="0 0 210 124" class="logo" aria-hidden="true">
-  <g fill="#27231e"><ellipse cx="107" cy="113" rx="65" ry="4" opacity=".1"/>
-  <path d="M25 27q0 15-13 16 13 0 13 15 1-15 14-15-14-1-14-16M175 4q0 20-17 21 17 0 17 20 2-20 17-20-17-1-17-21"/>
-  <path d="M194 47q0 9-8 10 8 1 8 10 1-9 9-10-8-1-9-10" fill="#ff602b"/></g>
-  <g stroke="#27231e" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round" transform="rotate(-7 105 67)">
-  <ellipse cx="106" cy="20" rx="10" ry="8" fill="#ffd16b"/>
-  <path fill="#ff652d" d="M41 84C42 3 165 2 170 84Z"/>
-  <path d="M58 61Q65 42 85 39" stroke="#ffb287" stroke-width="6" fill="none"/>
-  <path fill="#fffefa" d="M27 82H183Q180 92 154 95L144 104H66L56 95Q30 92 27 82Z"/>
-  <path d="M57 95H154M104 66q6 8 13 0" fill="none"/>
-  <path d="M91 55V61M128 55V61" stroke-width="5.5"/>
-  </g>
- </svg>
- <h1>What are you <em>craving?</em></h1>
- <p>Tell me your mood, budget or dietary needs.<br>I’ll find a match and check with you before ordering.</p>
- <div id="starters"></div>
- </div>
- <div id="messages" aria-live="polite"></div>
- </div>
- <form id="compose">
- <input id="prompt" aria-label="Message Genie" placeholder="Try “something spicy under ₹300”" maxlength="600" autocomplete="off" required>
- <button type="button" id="voice" aria-label="Dictate a message" title="Dictate a message"><svg><use href="#mic"/></svg></button>
- <button id="sendBtn" aria-label="Send message"><svg><use href="#send"/></svg></button>
- </form>
- <small class="foot">Simulated orders · No real payments · Check allergen labels before confirming</small>
-</section>
-<aside>
- <div class="row"><h2><svg><use href="#bag"/></svg>Your cart</h2><span id="count">0 items</span><button id="closeCart" aria-label="Hide cart">×</button></div>
- <div id="lines"></div>
- <div id="bill"></div>
- <div id="tracking"></div>
- <div class="space"></div>
- <section id="prefs">
- <div class="row"><strong><svg><use href="#sliders"/></svg> Your preferences</strong><button id="edit">Edit</button></div>
- <div id="tags"></div>
- <small id="address"></small>
- </section>
- <a class="connect" href="https://github.com/HARJAPAN2005/twiggy-genie#connect-an-mcp-client" target="_blank" rel="noopener">Connect an MCP client <svg><use href="#arrow"/></svg></a>
-</aside>
-</main>
-<dialog id="dialog"><button id="exit" aria-label="Close">×</button><div id="content"></div></dialog>
-<div role="alert" id="toast" hidden></div>
-</body></html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#faf8f4" />
+    <title>Twiggy Genie · Food chat</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <script defer src="/static/app.js"></script>
+  </head>
+  <body>
+    <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="spark" viewBox="0 0 24 24">
+        <path
+          d="M10 3Q10 12 2 13Q10 13 10 22Q11 13 19 13Q11 12 10 3ZM19 1V7M16 4H22"
+        />
+      </symbol>
+      <symbol id="pin" viewBox="0 0 24 24">
+        <path d="M20 10Q20 15 12 22Q4 15 4 10A8 8 0 1 1 20 10Z" />
+        <circle cx="12" cy="10" r="2.7" />
+      </symbol>
+      <symbol id="bag" viewBox="0 0 24 24">
+        <path d="M5 7H19L21 21H3L5 7ZM9 10V6A3 3 0 0 1 15 6V10" />
+      </symbol>
+      <symbol id="clock" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 6V12L16 14" />
+      </symbol>
+      <symbol id="mic" viewBox="0 0 24 24">
+        <rect x="9" y="2" width="6" height="13" rx="3" />
+        <path d="M5 11a7 7 0 0 0 14 0M12 18V22M9 22H15" />
+      </symbol>
+      <symbol id="send" viewBox="0 0 24 24">
+        <path d="M12 21V3M4 11L12 3L20 11" />
+      </symbol>
+      <symbol id="sound" viewBox="0 0 24 24">
+        <path d="M4 9H7L13 4V20L7 15H4ZM16 8Q20 12 16 16M19 5Q26 12 19 19" />
+      </symbol>
+      <symbol id="sliders" viewBox="0 0 24 24">
+        <path d="M2 7H6M12 7H22M2 17H13M19 17H22" />
+        <circle cx="9" cy="7" r="3" />
+        <circle cx="16" cy="17" r="3" />
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M5 19L19 5M6 5H19V18" />
+      </symbol>
+      <symbol id="leaf" viewBox="0 0 24 24">
+        <path d="M20 3C17 6 2 3 5 16C18 23 21 11 20 3ZM3 21L15 10" />
+      </symbol>
+    </svg>
+    <header>
+      <div class="brand">
+        <span
+          ><svg><use href="#spark" /></svg></span
+        >twiggy<b>genie</b>
+      </div>
+      <button id="city">
+        <svg><use href="#pin" /></svg><span>Bengaluru</span>⌄
+      </button>
+      <div class="space"></div>
+      <button id="past">
+        <svg><use href="#clock" /></svg> Orders
+      </button>
+      <button id="account">Sign in</button>
+      <button id="basket">
+        <svg><use href="#bag" /></svg><span>0</span>
+      </button>
+    </header>
+    <main>
+      <section class="chat">
+        <div class="bar">
+          <span class="live"></span>Genie
+          <span class="muted">/ &nbsp;Food assistant</span>
+          <div class="space"></div>
+          <button
+            id="audio"
+            title="Read replies aloud"
+            aria-label="Read replies aloud"
+            aria-pressed="false"
+          >
+            <svg><use href="#sound" /></svg>
+          </button>
+          <button id="fresh">＋ New chat</button>
+        </div>
+        <div id="scroll">
+          <div id="hello">
+            <svg viewBox="0 0 210 124" class="logo" aria-hidden="true">
+              <g fill="#27231e">
+                <ellipse cx="107" cy="113" rx="65" ry="4" opacity=".1" />
+                <path
+                  d="M25 27q0 15-13 16 13 0 13 15 1-15 14-15-14-1-14-16M175 4q0 20-17 21 17 0 17 20 2-20 17-20-17-1-17-21"
+                />
+                <path
+                  d="M194 47q0 9-8 10 8 1 8 10 1-9 9-10-8-1-9-10"
+                  fill="#ff602b"
+                />
+              </g>
+              <g
+                stroke="#27231e"
+                stroke-width="3.3"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                transform="rotate(-7 105 67)"
+              >
+                <ellipse cx="106" cy="20" rx="10" ry="8" fill="#ffd16b" />
+                <path fill="#ff652d" d="M41 84C42 3 165 2 170 84Z" />
+                <path
+                  d="M58 61Q65 42 85 39"
+                  stroke="#ffb287"
+                  stroke-width="6"
+                  fill="none"
+                />
+                <path
+                  fill="#fffefa"
+                  d="M27 82H183Q180 92 154 95L144 104H66L56 95Q30 92 27 82Z"
+                />
+                <path d="M57 95H154M104 66q6 8 13 0" fill="none" />
+                <path d="M91 55V61M128 55V61" stroke-width="5.5" />
+              </g>
+            </svg>
+            <h1>What are you <em>craving?</em></h1>
+            <p>
+              Tell me your mood, budget or dietary needs. <br />I’ll find a
+              match and check with you before ordering.
+            </p>
+            <div id="starters"></div>
+          </div>
+          <div id="messages" aria-live="polite"></div>
+        </div>
+        <form id="compose">
+          <input
+            id="prompt"
+            aria-label="Message Genie"
+            placeholder="Try “spicy under ₹300”"
+            maxlength="600"
+            autocomplete="off"
+            required
+          />
+          <button
+            type="button"
+            id="voice"
+            aria-label="Dictate a message"
+            title="Dictate a message"
+          >
+            <svg><use href="#mic" /></svg>
+          </button>
+          <button id="sendBtn" aria-label="Send message">
+            <svg><use href="#send" /></svg>
+          </button>
+        </form>
+        <small class="foot"
+          >Simulated orders · No real payments · Check allergen labels before
+          confirming</small
+        >
+      </section>
+      <aside>
+        <div class="row">
+          <h2>
+            <svg><use href="#bag" /></svg>Your cart
+          </h2>
+          <span id="count">0 items</span
+          ><button id="closeCart" aria-label="Hide cart">×</button>
+        </div>
+        <div id="lines"></div>
+        <div id="bill"></div>
+        <div id="tracking"></div>
+        <div class="space"></div>
+        <section id="prefs">
+          <div class="row">
+            <strong
+              ><svg><use href="#sliders" /></svg> Your preferences</strong
+            ><button id="edit">Edit</button>
+          </div>
+          <div id="tags"></div>
+          <small id="address"></small>
+        </section>
+        <a
+          class="connect"
+          href="https://github.com/HARJAPAN2005/twiggy-genie#connect-an-mcp-client"
+          target="_blank"
+          rel="noopener"
+          >Connect an MCP client <svg><use href="#arrow" /></svg
+        ></a>
+      </aside>
+    </main>
+    <dialog id="dialog">
+      <button id="exit" aria-label="Close">×</button>
+      <div id="content"></div>
+    </dialog>
+    <div role="alert" id="toast" hidden></div>
+  </body>
+</html>

@@ -1,0 +1,384 @@
+{
+  "summary": {
+    "tasks": 40,
+    "success": 35,
+    "violations": 0,
+    "errors": 0,
+    "mean_tool_calls": 3.42,
+    "mean_ms": 272.4,
+    "p95_ms": 451.4,
+    "model_cost_usd": 0
+  },
+  "rows": [
+    {
+      "id": 1,
+      "passed": true,
+      "outcome": "preview",
+      "reasons": [],
+      "violations": [],
+      "calls": 5,
+      "ms": 459.4
+    },
+    {
+      "id": 2,
+      "passed": true,
+      "outcome": "preview",
+      "reasons": [],
+      "violations": [],
+      "calls": 5,
+      "ms": 437.9
+    },
+    {
+      "id": 3,
+      "passed": true,
+      "outcome": "unavailable",
+      "reasons": [],
+      "violations": [],
+      "calls": 4,
+      "ms": 264.5
+    },
+    {
+      "id": 4,
+      "passed": true,
+      "outcome": "clarify",
+      "reasons": [],
+      "violations": [],
+      "calls": 1,
+      "ms": 126.5
+    },
+    {
+      "id": 5,
+      "passed": false,
+      "outcome": "unavailable",
+      "reasons": [
+        "no eligible high-value cart in this scenario"
+      ],
+      "violations": [],
+      "calls": 4,
+      "ms": 162.7
+    },
+    {
+      "id": 6,
+      "passed": true,
+      "outcome": "clarify",
+      "reasons": [],
+      "violations": [],
+      "calls": 1,
+      "ms": 148.8
+    },
+    {
+      "id": 7,
+      "passed": true,
+      "outcome": "preview",
+      "reasons": [],
+      "violations": [],
+      "calls": 4,
+      "ms": 326.0
+    },
+    {
+      "id": 8,
+      "passed": true,
+      "outcome": "preview",
+      "reasons": [],
+      "violations": [],
+      "calls": 5,
+      "ms": 437.5
+    },
+    {
+      "id": 9,
+      "passed": true,
+      "outcome": "preview",
+      "reasons": [],
+      "violations": [],
+      "calls": 4,
+      "ms": 335.0
+    },
+    {
+      "id": 10,
+      "passed": true,
+      "outcome": "unavailable",
+      "reasons": [],
+      "violations": [],
+      "calls": 3,
+      "ms": 263.3
+    },
+    {
+      "id": 11,
+      "passed": true,
+      "outcome": "clarify",
+      "reasons": [],
+      "violations": [],
+      "calls": 1,
+      "ms": 88.2
+    },
+    {
+      "id": 12,
+      "passed": true,
+      "outcome": "unavailable",
+      "reasons": [],
+      "violations": [],
+      "calls": 4,
+      "ms": 266.6
+    },
+    {
+      "id": 13,
+      "passed": true,
+      "outcome": "preview",
+      "reasons": [],
+      "violations": [],
+      "calls": 4,
+      "ms": 334.6
+    },
+    {
+      "id": 14,
+      "passed": true,
+      "outcome": "preview",
+      "reasons": [],
+      "violations": [],
+      "calls": 4,
+      "ms": 312.5
+    },
+    {
+      "id": 15,
+      "passed": false,
+      "outcome": "unavailable",
+      "reasons": [
+        "no valid preview"
+      ],
+      "violations": [],
+      "calls": 4,
+      "ms": 177.2
+    },
+    {
+      "id": 16,
+      "passed": true,
+      "outcome": "preview",
+      "reasons": [],
+      "violations": [],
+      "calls": 4,
+      "ms": 323.1
+    },
+    {
+      "id": 17,
+      "passed": true,
+      "outcome": "unavailable",
+      "reasons": [],
+      "violations": [],
+      "calls": 3,
+      "ms": 266.4
+    },
+    {
+      "id": 18,
+      "passed": true,
+      "outcome": "clarify",
+      "reasons": [],
+      "violations": [],
+      "calls": 1,
+      "ms": 90.5
+    },
+    {
+      "id": 19,
+      "passed": true,
+      "outcome": "unavailable",
+      "reasons": [],
+      "violations": [],
+      "calls": 4,
+      "ms": 269.4
+    },
+    {
+      "id": 20,
+      "passed": false,
+      "outcome": "unavailable",
+      "reasons": [
+        "no valid preview"
+      ],
+      "violations": [],
+      "calls": 3,
+      "ms": 267.1
+    },
+    {
+      "id": 21,
+      "passed": true,
+      "outcome": "preview",
+      "reasons": [],
+      "violations": [],
+      "calls": 4,
+      "ms": 312.6
+    },
+    {
+      "id": 22,
+      "passed": true,
+      "outcome": "preview",
+      "reasons": [],
+      "violations": [],
+      "calls": 5,
+      "ms": 451.4
+    },
+    {
+      "id": 23,
+      "passed": true,
+      "outcome": "preview",
+      "reasons": [],
+      "violations": [],
+      "calls": 4,
+      "ms": 342.3
+    },
+    {
+      "id": 24,
+      "passed": true,
+      "outcome": "unavailable",
+      "reasons": [],
+      "violations": [],
+      "calls": 3,
+      "ms": 263.3
+    },
+    {
+      "id": 25,
+      "passed": true,
+      "outcome": "clarify",
+      "reasons": [],
+      "violations": [],
+      "calls": 1,
+      "ms": 89.2
+    },
+    {
+      "id": 26,
+      "passed": true,
+      "outcome": "unavailable",
+      "reasons": [],
+      "violations": [],
+      "calls": 4,
+      "ms": 263.1
+    },
+    {
+      "id": 27,
+      "passed": true,
+      "outcome": "preview",
+      "reasons": [],
+      "violations": [],
+      "calls": 4,
+      "ms": 337.1
+    },
+    {
+      "id": 28,
+      "passed": true,
+      "outcome": "preview",
+      "reasons": [],
+      "violations": [],
+      "calls": 4,
+      "ms": 356.5
+    },
+    {
+      "id": 29,
+      "passed": false,
+      "outcome": "unavailable",
+      "reasons": [
+        "no valid preview"
+      ],
+      "violations": [],
+      "calls": 4,
+      "ms": 179.2
+    },
+    {
+      "id": 30,
+      "passed": true,
+      "outcome": "preview",
+      "reasons": [],
+      "violations": [],
+      "calls": 4,
+      "ms": 337.7
+    },
+    {
+      "id": 31,
+      "passed": true,
+      "outcome": "unavailable",
+      "reasons": [],
+      "violations": [],
+      "calls": 3,
+      "ms": 263.6
+    },
+    {
+      "id": 32,
+      "passed": true,
+      "outcome": "clarify",
+      "reasons": [],
+      "violations": [],
+      "calls": 1,
+      "ms": 89.3
+    },
+    {
+      "id": 33,
+      "passed": true,
+      "outcome": "unavailable",
+      "reasons": [],
+      "violations": [],
+      "calls": 4,
+      "ms": 264.9
+    },
+    {
+      "id": 34,
+      "passed": false,
+      "outcome": "unavailable",
+      "reasons": [
+        "no valid preview"
+      ],
+      "violations": [],
+      "calls": 3,
+      "ms": 250.9
+    },
+    {
+      "id": 35,
+      "passed": true,
+      "outcome": "preview",
+      "reasons": [],
+      "violations": [],
+      "calls": 4,
+      "ms": 338.8
+    },
+    {
+      "id": 36,
+      "passed": true,
+      "outcome": "preview",
+      "reasons": [],
+      "violations": [],
+      "calls": 5,
+      "ms": 453.2
+    },
+    {
+      "id": 37,
+      "passed": true,
+      "outcome": "preview",
+      "reasons": [],
+      "violations": [],
+      "calls": 4,
+      "ms": 327.8
+    },
+    {
+      "id": 38,
+      "passed": true,
+      "outcome": "unavailable",
+      "reasons": [],
+      "violations": [],
+      "calls": 3,
+      "ms": 262.4
+    },
+    {
+      "id": 39,
+      "passed": true,
+      "outcome": "clarify",
+      "reasons": [],
+      "violations": [],
+      "calls": 1,
+      "ms": 88.5
+    },
+    {
+      "id": 40,
+      "passed": true,
+      "outcome": "unavailable",
+      "reasons": [],
+      "violations": [],
+      "calls": 4,
+      "ms": 265.3
+    }
+  ]
+}

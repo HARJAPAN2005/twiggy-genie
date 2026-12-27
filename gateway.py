@@ -47,7 +47,7 @@ def profile(user):
 async def invoke(user, name, **args):
     token = local_uid.set(user)
     try:
-        blocks, structured = await mcp.call_tool(name, args)
+        _, structured = await mcp.call_tool(name, args)
         return structured
     finally:
         local_uid.reset(token)
@@ -67,7 +67,7 @@ async def search_restaurants(
     min_rating: Annotated[float, Field(ge=0, le=5)] = 0,
     max_eta: Annotated[int, Field(ge=1)] | None = None,
     diet: Diet | None = None,
-    exclude_allergens: list[Allergen] = [],
+    exclude_allergens: list[Allergen] | None = None,
     min_spice: Spice = 1,
     max_spice: Spice = 5,
     restaurant_id: RestaurantId | None = None,
@@ -85,7 +85,7 @@ async def search_restaurants(
         min_rating,
         max_eta,
         diet,
-        exclude_allergens,
+        exclude_allergens or [],
         min_spice,
         max_spice,
         restaurant_id,

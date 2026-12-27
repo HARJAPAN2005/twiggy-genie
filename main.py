@@ -156,6 +156,8 @@ def settings(request: Request, profile: cat.Profile):
 
 @app.post("/api/tools/{name}")
 async def tool(request: Request, name: str, args: dict):
+    if "user" in args or "name" in args:
+        raise HTTPException(400, "Invalid tool arguments")
     try:
         return await gateway.invoke(request.state.uid, name, **args)
     except ToolError as err:
@@ -204,6 +206,14 @@ async def events(request: Request, oid: str):
             await asyncio.sleep(2)
 
     return stream(watch())
+
+
+@app.post("/api/chat/reset")
+async def reset(request: Request):
+    user = request.state.uid
+    async with locks[int(user[:2], 16)]:
+        await run_in_threadpool(genie.memory, user)
+    return {"ok": True}
 
 
 @app.post("/api/chat")
