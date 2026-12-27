@@ -24,16 +24,29 @@ DDL = [
 def start():
     global pool
     if url := os.getenv("DATABASE_URL"):
+        from psycopg.conninfo import conninfo_to_dict
         from psycopg_pool import ConnectionPool
 
+        settings = conninfo_to_dict(url)
+        if settings.get("host") not in {"127.0.0.1", "::1", "localhost"}:
+            if settings.get("sslmode") not in {"require", "verify-ca", "verify-full"}:
+                raise RuntimeError("Remote PostgreSQL requires TLS")
+        if os.getenv("DB_SCHEMA") not in (None, "public", "twiggy"):
+            raise RuntimeError("Unsupported database schema")
         pool = ConnectionPool(
             url,
             min_size=1,
             max_size=5,
             timeout=12,
+            check=ConnectionPool.check_connection,
+            max_waiting=50,
             kwargs={"prepare_threshold": None, "connect_timeout": 7},
         )
+    elif "DATABASE_URL" in os.environ or os.getenv("DB_SCHEMA"):
+        raise RuntimeError("Missing configured PostgreSQL connection")
     with db(True) as sql:
+        if pool:
+            sql("SELECT pg_advisory_xact_lock(8213721)")
         for stmt in DDL:
             sql(stmt)
 
@@ -79,10 +92,14 @@ def issue(uid):
 
 
 def authenticate(raw):
+    return active(digest(raw))
+
+
+def active(session_digest):
     with db() as sql:
         row = sql(
             "SELECT uid FROM sessions WHERE digest=? AND expires>?",
-            (digest(raw), time.time()),
+            (session_digest, time.time()),
         ).fetchone()
     return row[0] if row else None
 

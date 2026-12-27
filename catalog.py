@@ -54,8 +54,8 @@ class Strict(BaseModel):
 class Profile(Strict):
     city: str = "Bengaluru"
     address: str = Field(default="City centre", min_length=1, max_length=180)
-    lat: float | None = Field(None, ge=-90, le=90)
-    lng: float | None = Field(None, ge=-180, le=180)
+    lat: float | None = Field(None, ge=-90, le=90, allow_inf_nan=False)
+    lng: float | None = Field(None, ge=-180, le=180, allow_inf_nan=False)
     diet: Diet = "veg"
     allergens: list[Allergen] = Field(default_factory=list, max_length=14)
     budget: Money = 500
@@ -90,6 +90,11 @@ class Profile(Strict):
     def coordinates(self):
         if (self.lat is None) != (self.lng is None):
             raise ValueError("Supply both coordinates")
+        if (
+            self.lat is not None
+            and distance({"lat": self.lat, "lng": self.lng}, {"city": self.city}) > 50
+        ):
+            raise ValueError("Choose a pin within 50 km of the selected city centre")
         return self
 
 
@@ -114,7 +119,7 @@ class Dish(BaseModel):
     jain_friendly: bool
     spice_level: int
     allergens: list[Allergen]
-    price: int
+    price: Money
     prep_minutes: int
     rating: float
     eta_minutes: int
@@ -188,6 +193,7 @@ def search(
     restaurant_id,
     limit,
     sort,
+    dish_only=False,
 ):
     result = []
     for rid, r in restaurants.items():
@@ -213,7 +219,11 @@ def search(
                 continue
             if query and not any(
                 query.lower() in key.lower()
-                for key in (d["name"], r["name"], r["cuisine"], rid, d["id"])
+                for key in (
+                    (d["name"], d["id"])
+                    if dish_only
+                    else (d["name"], r["name"], r["cuisine"], rid, d["id"])
+                )
             ):
                 continue
             item = enrich(d, p)

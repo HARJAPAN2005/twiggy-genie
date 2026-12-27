@@ -71,22 +71,22 @@ $py = ".\.venv\Scripts\python.exe"
 
 ## Evaluation
 
-Local Python 3.12, SQLite, one Uvicorn worker, 40 supplied intents in file order. [Per-task report](results.json).
+Local single-worker Uvicorn with SQLite (`DATABASE_URL` unset), 40 supplied intents + 26 held-out conversations. [Per-task report](results.json) · [Evaluation details](EVALUATION.md).
 
-| Metric | Value |
-| --- | ---: |
-| Strict success | 35/40 (87.5%) |
-| Observed constraint violations | 0 |
-| Transport or runner errors | 0 |
-| Mean agent tool calls per task | 3.42 |
-| Mean / p95 task latency | 272.4 / 451.4 ms |
-| Model API charges | US$0 |
+| Metric | Supplied (40) | Held-out (26) |
+| --- | ---: | ---: |
+| Strict success | 35/40 (87.5%) | 25/26 (96.15%) |
+| Observed constraint violations | 0 | 0 |
+| Premature orders / transport errors | 0 / 0 | 0 / 0 |
+| Mean agent tool calls per task | 3.40 | 3.96 |
+| Mean / median / p95 task latency | 1373.7 / 1176.0 / 2519.8 ms | 1788.4 / 1540.6 / 4690.0 ms |
+| Model API charges | US$0 | US$0 |
 
-The runner creates separate users, submits text through the streaming chat endpoint, checks the cart and order history independently, and sends yes for successful confirmation-required cases. Timings include streamed chat and applicable confirmation turns, excluding account setup and independent assertions. Tool counts come from trace events. Local results exclude hosting and browser speech costs. The benchmark is small and repetitive. Zero detected violations does not establish safety for unseen inputs.
+The runner creates separate users, submits text through the streaming chat endpoint, checks the cart and order history independently against the raw dataset, and sends yes for successful confirmation-required cases. Timings include streamed chat and applicable confirmation turns, excluding account setup and independent assertions. Tool counts come from trace events. Local results exclude hosting and browser speech costs. The benchmark is small and repetitive. Zero detected violations does not establish safety for unseen inputs.
 
-**Five failures remain visible.** Case 5 requests ten paneer biryanis in Pune with a ₹400 default. Cases 15 and 29 request chicken biryani in Delhi and Pune. Cases 20 and 34 ask for desserts in Mumbai and Hyderabad. Those cities lack the corresponding open catalogue matches. The evaluator penalizes missing previews or the missing high-value challenge. Genie now offers selectable alternatives where feasible, preserving safety and budget filters and leaving the cart unchanged. The high-value path is also exercised with eligible dishes in automated tests. Case 6 names a missing venue, so the suite separately checks all eight injected descriptions.
+**Five supplied failures remain visible.** Case 5 requests ten paneer biryanis in Pune with a ₹400 default. Cases 15 and 29 request chicken biryani in Delhi and Pune. Cases 20 and 34 ask for desserts in Mumbai and Hyderabad. Those cities lack the corresponding open catalogue matches. Held-out case 5 (`"Find me a jain lunch without gluten"`) returns selectable options rather than silently adding to the cart. The high-value path is also exercised with eligible dishes (`7 × D0001 = ₹2,401`) in automated tests, `smoke.py` and `browser_check.py`. Case 6 names a missing venue, so the suite separately checks all eight injected descriptions.
 
-The test suite covers 21 cases including ownership, invalid quantities, replay, expiry, concurrent checkout, closed kitchens, diet, allergies, two approvals, timing, suggestions and multi-turn edits. browser_check.py covers desktop and mobile. The SDK smoke test covers the actual HTTP transport.
+The test suite (`pytest -q`) covers 54 cases including ownership, invalid quantities, `NaN`/`Infinity` coordinates, bounded chunked `Transfer-Encoding`, replay, expiry, concurrent checkout, closed kitchens, diet, allergies, two approvals, exact ₹1,999/₹2,000/₹2,001 boundary, cancellation cutoff (`39.999s` vs `40s`), tab revision binding, suggestions, Hinglish and multi-turn edits. `postgres_check.py` verifies real PostgreSQL 18 schema `twiggy`, parameter binding, racing edits, concurrent checkout, reconnect and restart. `browser_check.py` covers desktop, mobile, landscape and recovery flows. `smoke.py` verifies the Streamable HTTP MCP transport (`MCP 2025-11-25`) with JSON Schema validation for all eight tools.
 
 ## Deploy
 

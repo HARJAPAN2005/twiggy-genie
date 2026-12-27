@@ -5,6 +5,7 @@ from contextvars import ContextVar
 from typing import Annotated, Literal
 
 from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import Field
 from starlette.concurrency import run_in_threadpool
@@ -21,7 +22,26 @@ for host in (os.getenv("RENDER_EXTERNAL_HOSTNAME"), os.getenv("PUBLIC_HOST")):
         hosts.append(host)
         origins.append("https://" + host)
 origins.extend(filter(None, os.getenv("MCP_ORIGINS", "").split(",")))
-mcp = FastMCP(
+
+
+class Registry(FastMCP):
+    async def call_tool(self, name, arguments):
+        # Reject unknown fields and stringified numbers before SDK coercion.
+        tool = self._tool_manager.get_tool(name)
+        if tool is None:
+            raise ToolError("Unknown tool")
+        try:
+            tool.fn_metadata.arg_model.model_validate(
+                arguments, strict=True, extra="forbid"
+            )
+        except ValueError:
+            raise ToolError(
+                "Invalid arguments. Check field names, types and limits."
+            ) from None
+        return await super().call_tool(name, arguments)
+
+
+mcp = Registry(
     "Twiggy",
     stateless_http=True,
     json_response=True,
@@ -73,6 +93,7 @@ async def search_restaurants(
     restaurant_id: RestaurantId | None = None,
     limit: Annotated[int, Field(ge=1, le=20)] = 20,
     sort: Literal["rating", "price", "eta"] = "rating",
+    dish_only: bool = False,
 ) -> cat.Results:
     """Search open venues in the profile city. All filters apply together to the same dish. max_price is per unit in INR, max_eta in minutes, min_rating is for the venue. Profile restrictions always apply."""
     p = await run_in_threadpool(profile, uid())
@@ -91,6 +112,7 @@ async def search_restaurants(
         restaurant_id,
         limit,
         sort,
+        dish_only,
     )
 
 

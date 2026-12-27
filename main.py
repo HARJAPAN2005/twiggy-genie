@@ -1,11 +1,13 @@
 import asyncio
 import json
+import secrets
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from mcp.server.fastmcp.exceptions import ToolError
@@ -38,15 +40,80 @@ attempts = defaultdict(deque)
 locks = [asyncio.Lock() for _ in range(256)]
 
 
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError):
+    import math
+
+    def clean(value):
+        if isinstance(value, float) and not math.isfinite(value):
+            return str(value)
+        if isinstance(value, Exception):
+            return str(value)
+        if isinstance(value, dict):
+            return {k: clean(v) for k, v in value.items()}
+        if isinstance(value, (list, tuple)):
+            return [clean(v) for v in value]
+        return value
+
+    return JSONResponse({"detail": clean(exc.errors())}, 422)
+
+
+class BodyLimitMiddleware:
+    """Enforce a 64 KiB body cap for Content-Length and chunked requests."""
+
+    def __init__(self, asgi_app, limit=65536):
+        self.app = asgi_app
+        self.limit = limit
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and (
+            scope["path"].startswith("/api/") or scope["path"].startswith("/mcp")
+        ):
+            headers = dict(scope.get("headers", ()))
+            if b"transfer-encoding" in headers:
+                chunks = []
+                total = 0
+                while True:
+                    message = await receive()
+                    if message["type"] == "http.disconnect":
+                        return
+                    chunk = message.get("body", b"")
+                    total += len(chunk)
+                    if total > self.limit:
+                        response = JSONResponse({"detail": "Request too large"}, 413)
+                        await response(scope, receive, send)
+                        return
+                    chunks.append(chunk)
+                    if not message.get("more_body", False):
+                        break
+                body = b"".join(chunks)
+                sent = False
+
+                async def replay():
+                    nonlocal sent
+                    if not sent:
+                        sent = True
+                        return {
+                            "type": "http.request",
+                            "body": body,
+                            "more_body": False,
+                        }
+                    return {"type": "http.request", "body": b"", "more_body": False}
+
+                await self.app(scope, replay, send)
+                return
+            raw_len = headers.get(b"content-length", b"0").decode("latin1")
+            if not raw_len.isdecimal() or len(raw_len) > 8 or int(raw_len) > self.limit:
+                response = JSONResponse({"detail": "Request too large"}, 413)
+                await response(scope, receive, send)
+                return
+        await self.app(scope, receive, send)
+
+
 @app.middleware("http")
 async def boundary(request: Request, call_next):
     path = request.url.path
     if path.startswith("/api/") or path.startswith("/mcp"):
-        if (
-            request.headers.get("content-length", "0").isdigit()
-            and int(request.headers.get("content-length", "0")) > 65536
-        ):
-            return JSONResponse({"detail": "Request too large"}, 413)
         if path in public:
             key = (request.client.host if request.client else "-", path)
             recent = attempts[key]
@@ -93,6 +160,20 @@ class Signup(Credentials):
 
 class Message(cat.Strict):
     message: str = Field(min_length=1, max_length=600)
+    revision: str | None = Field(default=None, max_length=64)
+
+
+def begin_turn(user, data):
+    """Consume the displayed chat revision once under the shopper lock."""
+    with storage.shopper(user, True) as (s, _):
+        pending = s["conversation"]
+        if genie.affirmative(data.message) and (
+            pending.get("key") or pending.get("overage")
+        ):
+            if not data.revision or data.revision != s.get("revision"):
+                return None
+        s["revision"] = secrets.token_urlsafe(18)
+        return s["revision"]
 
 
 @app.get("/")
@@ -193,6 +274,9 @@ async def events(request: Request, oid: str):
     async def watch():
         previous = None
         while not await request.is_disconnected():
+            if not await run_in_threadpool(storage.active, request.state.digest):
+                yield event("error", "Session expired")
+                break
             try:
                 result = await gateway.invoke(user, "track_order", order_id=oid)
             except ToolError:
@@ -226,15 +310,23 @@ async def chat(request: Request, data: Message):
         async def run():
             try:
                 async with locks[int(user[:2], 16)]:
-                    result = await genie.turn(user, data.message, queue)
-                    for chunk in result["text"].split(" "):
-                        await queue.put(("delta", chunk + " "))
-                        await asyncio.sleep(0.012)
-                    await queue.put(("done", result))
+                    revision = await run_in_threadpool(begin_turn, user, data)
+                    if revision:
+                        result = await genie.turn(user, data.message, queue)
+                        result["revision"] = revision
+                    else:
+                        result = genie.reply(
+                            "clarify",
+                            "That approval is stale. Please review the cart again.",
+                        )
+                for chunk in result["text"].split(" "):
+                    await queue.put(("delta", chunk + " "))
+                    await asyncio.sleep(0.006)
+                await queue.put(("done", result))
             except Exception:
                 import logging
 
-                logging.exception("Turn failed")
+                logging.error("Chat turn failed")
                 await queue.put(
                     (
                         "error",
@@ -258,3 +350,4 @@ async def chat(request: Request, data: Message):
 
 app.mount("/static", StaticFiles(directory=WEB))
 app.mount("/", remote)
+app.add_middleware(BodyLimitMiddleware)

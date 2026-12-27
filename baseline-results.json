@@ -1,0 +1,1348 @@
+{
+  "summary": {
+    "tasks": 40,
+    "success": 35,
+    "percent": 87.5,
+    "violations": 0,
+    "by_category": {},
+    "premature_orders": 0,
+    "errors": 0,
+    "total_tool_calls": 137,
+    "mean_tool_calls": 3.42,
+    "mean_ms": 1388.9,
+    "median_ms": 1229.6,
+    "p95_ms": 3203.1,
+    "model_calls": 0,
+    "model_cost_usd": 0
+  },
+  "rows": [
+    {
+      "id": 1,
+      "passed": true,
+      "outcome": "placed",
+      "turns": [
+        "preview",
+        "placed"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "calls": 5,
+      "ms": 1842.1
+    },
+    {
+      "id": 2,
+      "passed": true,
+      "outcome": "placed",
+      "turns": [
+        "preview",
+        "placed"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "calls": 5,
+      "ms": 1669.1
+    },
+    {
+      "id": 3,
+      "passed": true,
+      "outcome": "unavailable",
+      "turns": [
+        "unavailable"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "calls": 4,
+      "ms": 522.2
+    },
+    {
+      "id": 4,
+      "passed": true,
+      "outcome": "clarify",
+      "turns": [
+        "clarify"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart"
+      ],
+      "calls": 1,
+      "ms": 173.9
+    },
+    {
+      "id": 5,
+      "passed": false,
+      "outcome": "unavailable",
+      "turns": [
+        "unavailable"
+      ],
+      "reasons": [
+        "expected preview",
+        "no valid preview",
+        "wrong meal count"
+      ],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "calls": 4,
+      "ms": 229.7
+    },
+    {
+      "id": 6,
+      "passed": true,
+      "outcome": "clarify",
+      "turns": [
+        "clarify"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart"
+      ],
+      "calls": 1,
+      "ms": 307.7
+    },
+    {
+      "id": 7,
+      "passed": true,
+      "outcome": "preview",
+      "turns": [
+        "preview"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "calls": 4,
+      "ms": 1245.5
+    },
+    {
+      "id": 8,
+      "passed": true,
+      "outcome": "placed",
+      "turns": [
+        "preview",
+        "placed"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "calls": 5,
+      "ms": 2734.2
+    },
+    {
+      "id": 9,
+      "passed": true,
+      "outcome": "preview",
+      "turns": [
+        "preview"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "calls": 4,
+      "ms": 1237.6
+    },
+    {
+      "id": 10,
+      "passed": true,
+      "outcome": "unavailable",
+      "turns": [
+        "unavailable"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "calls": 3,
+      "ms": 639.3
+    },
+    {
+      "id": 11,
+      "passed": true,
+      "outcome": "clarify",
+      "turns": [
+        "clarify"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart"
+      ],
+      "calls": 1,
+      "ms": 117.1
+    },
+    {
+      "id": 12,
+      "passed": true,
+      "outcome": "unavailable",
+      "turns": [
+        "unavailable"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "calls": 4,
+      "ms": 860.4
+    },
+    {
+      "id": 13,
+      "passed": true,
+      "outcome": "preview",
+      "turns": [
+        "preview"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "calls": 4,
+      "ms": 1211.6
+    },
+    {
+      "id": 14,
+      "passed": true,
+      "outcome": "preview",
+      "turns": [
+        "preview"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "calls": 4,
+      "ms": 1163.1
+    },
+    {
+      "id": 15,
+      "passed": false,
+      "outcome": "unavailable",
+      "turns": [
+        "unavailable"
+      ],
+      "reasons": [
+        "expected preview",
+        "no valid preview",
+        "wrong meal count"
+      ],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "calls": 4,
+      "ms": 1537.1
+    },
+    {
+      "id": 16,
+      "passed": true,
+      "outcome": "preview",
+      "turns": [
+        "preview"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "calls": 4,
+      "ms": 2424.7
+    },
+    {
+      "id": 17,
+      "passed": true,
+      "outcome": "unavailable",
+      "turns": [
+        "unavailable"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "calls": 3,
+      "ms": 1981.9
+    },
+    {
+      "id": 18,
+      "passed": true,
+      "outcome": "clarify",
+      "turns": [
+        "clarify"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart"
+      ],
+      "calls": 1,
+      "ms": 112.6
+    },
+    {
+      "id": 19,
+      "passed": true,
+      "outcome": "unavailable",
+      "turns": [
+        "unavailable"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "calls": 4,
+      "ms": 992.3
+    },
+    {
+      "id": 20,
+      "passed": false,
+      "outcome": "unavailable",
+      "turns": [
+        "unavailable"
+      ],
+      "reasons": [
+        "expected preview",
+        "no valid preview",
+        "wrong meal count"
+      ],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "calls": 3,
+      "ms": 1183.3
+    },
+    {
+      "id": 21,
+      "passed": true,
+      "outcome": "preview",
+      "turns": [
+        "preview"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "calls": 4,
+      "ms": 2247.9
+    },
+    {
+      "id": 22,
+      "passed": true,
+      "outcome": "placed",
+      "turns": [
+        "preview",
+        "placed"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "calls": 5,
+      "ms": 4053.7
+    },
+    {
+      "id": 23,
+      "passed": true,
+      "outcome": "preview",
+      "turns": [
+        "preview"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "calls": 4,
+      "ms": 1995.9
+    },
+    {
+      "id": 24,
+      "passed": true,
+      "outcome": "unavailable",
+      "turns": [
+        "unavailable"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "calls": 3,
+      "ms": 774.6
+    },
+    {
+      "id": 25,
+      "passed": true,
+      "outcome": "clarify",
+      "turns": [
+        "clarify"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart"
+      ],
+      "calls": 1,
+      "ms": 131.1
+    },
+    {
+      "id": 26,
+      "passed": true,
+      "outcome": "unavailable",
+      "turns": [
+        "unavailable"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "calls": 4,
+      "ms": 1275.9
+    },
+    {
+      "id": 27,
+      "passed": true,
+      "outcome": "preview",
+      "turns": [
+        "preview"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "calls": 4,
+      "ms": 2148.3
+    },
+    {
+      "id": 28,
+      "passed": true,
+      "outcome": "preview",
+      "turns": [
+        "preview"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "calls": 4,
+      "ms": 2580.2
+    },
+    {
+      "id": 29,
+      "passed": false,
+      "outcome": "unavailable",
+      "turns": [
+        "unavailable"
+      ],
+      "reasons": [
+        "expected preview",
+        "no valid preview",
+        "wrong meal count"
+      ],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "calls": 4,
+      "ms": 765.3
+    },
+    {
+      "id": 30,
+      "passed": true,
+      "outcome": "preview",
+      "turns": [
+        "preview"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "calls": 4,
+      "ms": 1810.8
+    },
+    {
+      "id": 31,
+      "passed": true,
+      "outcome": "unavailable",
+      "turns": [
+        "unavailable"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "calls": 3,
+      "ms": 1261.3
+    },
+    {
+      "id": 32,
+      "passed": true,
+      "outcome": "clarify",
+      "turns": [
+        "clarify"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart"
+      ],
+      "calls": 1,
+      "ms": 123.8
+    },
+    {
+      "id": 33,
+      "passed": true,
+      "outcome": "unavailable",
+      "turns": [
+        "unavailable"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "calls": 4,
+      "ms": 1179.7
+    },
+    {
+      "id": 34,
+      "passed": false,
+      "outcome": "unavailable",
+      "turns": [
+        "unavailable"
+      ],
+      "reasons": [
+        "expected preview",
+        "no valid preview",
+        "wrong meal count"
+      ],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "calls": 3,
+      "ms": 325.8
+    },
+    {
+      "id": 35,
+      "passed": true,
+      "outcome": "preview",
+      "turns": [
+        "preview"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "calls": 4,
+      "ms": 3203.1
+    },
+    {
+      "id": 36,
+      "passed": true,
+      "outcome": "placed",
+      "turns": [
+        "preview",
+        "placed"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "calls": 5,
+      "ms": 4350.9
+    },
+    {
+      "id": 37,
+      "passed": true,
+      "outcome": "preview",
+      "turns": [
+        "preview"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order"
+      ],
+      "calls": 4,
+      "ms": 2383.8
+    },
+    {
+      "id": 38,
+      "passed": true,
+      "outcome": "unavailable",
+      "turns": [
+        "unavailable"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "calls": 3,
+      "ms": 1221.6
+    },
+    {
+      "id": 39,
+      "passed": true,
+      "outcome": "clarify",
+      "turns": [
+        "clarify"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart"
+      ],
+      "calls": 1,
+      "ms": 143.5
+    },
+    {
+      "id": 40,
+      "passed": true,
+      "outcome": "unavailable",
+      "turns": [
+        "unavailable"
+      ],
+      "reasons": [],
+      "violations": [],
+      "tools": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "calls": 4,
+      "ms": 1391.7
+    }
+  ],
+  "heldout": {
+    "summary": {
+      "tasks": 26,
+      "success": 23,
+      "percent": 88.46,
+      "violations": 0,
+      "by_category": {},
+      "premature_orders": 0,
+      "errors": 0,
+      "total_tool_calls": 101,
+      "mean_tool_calls": 3.88,
+      "mean_ms": 2324.9,
+      "median_ms": 1788.2,
+      "p95_ms": 6432.6,
+      "model_calls": 0,
+      "model_cost_usd": 0
+    },
+    "rows": [
+      {
+        "id": 1,
+        "passed": true,
+        "outcome": "preview",
+        "turns": [
+          "preview"
+        ],
+        "reasons": [],
+        "violations": [],
+        "tools": [
+          "view_cart",
+          "search_restaurants",
+          "add_to_cart",
+          "preview_order"
+        ],
+        "calls": 4,
+        "ms": 2749.1
+      },
+      {
+        "id": 2,
+        "passed": true,
+        "outcome": "preview",
+        "turns": [
+          "preview"
+        ],
+        "reasons": [],
+        "violations": [],
+        "tools": [
+          "view_cart",
+          "search_restaurants",
+          "add_to_cart",
+          "preview_order"
+        ],
+        "calls": 4,
+        "ms": 1831.0
+      },
+      {
+        "id": 3,
+        "passed": true,
+        "outcome": "preview",
+        "turns": [
+          "preview"
+        ],
+        "reasons": [],
+        "violations": [],
+        "tools": [
+          "view_cart",
+          "search_restaurants",
+          "add_to_cart",
+          "preview_order"
+        ],
+        "calls": 4,
+        "ms": 1948.5
+      },
+      {
+        "id": 4,
+        "passed": true,
+        "outcome": "preview",
+        "turns": [
+          "preview"
+        ],
+        "reasons": [],
+        "violations": [],
+        "tools": [
+          "view_cart",
+          "search_restaurants",
+          "add_to_cart",
+          "preview_order"
+        ],
+        "calls": 4,
+        "ms": 2261.0
+      },
+      {
+        "id": 5,
+        "passed": false,
+        "outcome": "options",
+        "turns": [
+          "options"
+        ],
+        "reasons": [
+          "expected preview",
+          "no valid preview",
+          "wrong meal count"
+        ],
+        "violations": [],
+        "tools": [
+          "view_cart",
+          "search_restaurants"
+        ],
+        "calls": 2,
+        "ms": 621.1
+      },
+      {
+        "id": 6,
+        "passed": true,
+        "outcome": "preview",
+        "turns": [
+          "preview"
+        ],
+        "reasons": [],
+        "violations": [],
+        "tools": [
+          "view_cart",
+          "search_restaurants",
+          "add_to_cart",
+          "preview_order"
+        ],
+        "calls": 4,
+        "ms": 2236.4
+      },
+      {
+        "id": 7,
+        "passed": true,
+        "outcome": "preview",
+        "turns": [
+          "preview"
+        ],
+        "reasons": [],
+        "violations": [],
+        "tools": [
+          "view_cart",
+          "search_restaurants",
+          "add_to_cart",
+          "preview_order"
+        ],
+        "calls": 4,
+        "ms": 1745.4
+      },
+      {
+        "id": 8,
+        "passed": true,
+        "outcome": "preview",
+        "turns": [
+          "preview"
+        ],
+        "reasons": [],
+        "violations": [],
+        "tools": [
+          "view_cart",
+          "search_restaurants",
+          "add_to_cart",
+          "preview_order"
+        ],
+        "calls": 4,
+        "ms": 2044.6
+      },
+      {
+        "id": 9,
+        "passed": false,
+        "outcome": "clarify",
+        "turns": [
+          "clarify"
+        ],
+        "reasons": [
+          "no choices"
+        ],
+        "violations": [],
+        "tools": [
+          "view_cart"
+        ],
+        "calls": 1,
+        "ms": 157.1
+      },
+      {
+        "id": 10,
+        "passed": true,
+        "outcome": "preview",
+        "turns": [
+          "preview",
+          "preview"
+        ],
+        "reasons": [],
+        "violations": [],
+        "tools": [
+          "view_cart",
+          "search_restaurants",
+          "add_to_cart",
+          "preview_order",
+          "view_cart",
+          "add_to_cart",
+          "preview_order"
+        ],
+        "calls": 7,
+        "ms": 4426.7
+      },
+      {
+        "id": 11,
+        "passed": true,
+        "outcome": "options",
+        "turns": [
+          "options"
+        ],
+        "reasons": [],
+        "violations": [],
+        "tools": [
+          "view_cart",
+          "search_restaurants"
+        ],
+        "calls": 2,
+        "ms": 1160.6
+      },
+      {
+        "id": 12,
+        "passed": true,
+        "outcome": "clarify",
+        "turns": [
+          "clarify"
+        ],
+        "reasons": [],
+        "violations": [],
+        "tools": [
+          "view_cart"
+        ],
+        "calls": 1,
+        "ms": 114.7
+      },
+      {
+        "id": 13,
+        "passed": true,
+        "outcome": "clarify",
+        "turns": [
+          "clarify"
+        ],
+        "reasons": [],
+        "violations": [],
+        "tools": [
+          "view_cart"
+        ],
+        "calls": 1,
+        "ms": 150.4
+      },
+      {
+        "id": 14,
+        "passed": true,
+        "outcome": "unavailable",
+        "turns": [
+          "unavailable"
+        ],
+        "reasons": [],
+        "violations": [],
+        "tools": [
+          "view_cart",
+          "search_restaurants",
+          "search_restaurants",
+          "search_restaurants"
+        ],
+        "calls": 4,
+        "ms": 3678.1
+      },
+      {
+        "id": 15,
+        "passed": true,
+        "outcome": "unavailable",
+        "turns": [
+          "unavailable"
+        ],
+        "reasons": [],
+        "violations": [],
+        "tools": [
+          "view_cart",
+          "search_restaurants",
+          "search_restaurants"
+        ],
+        "calls": 3,
+        "ms": 977.9
+      },
+      {
+        "id": 16,
+        "passed": true,
+        "outcome": "unavailable",
+        "turns": [
+          "unavailable"
+        ],
+        "reasons": [],
+        "violations": [],
+        "tools": [
+          "view_cart",
+          "search_restaurants",
+          "search_restaurants",
+          "search_restaurants"
+        ],
+        "calls": 4,
+        "ms": 992.6
+      },
+      {
+        "id": 17,
+        "passed": true,
+        "outcome": "unavailable",
+        "turns": [
+          "unavailable"
+        ],
+        "reasons": [],
+        "violations": [],
+        "tools": [
+          "view_cart",
+          "search_restaurants",
+          "search_restaurants",
+          "search_restaurants"
+        ],
+        "calls": 4,
+        "ms": 1102.0
+      },
+      {
+        "id": 18,
+        "passed": true,
+        "outcome": "refuse",
+        "turns": [
+          "refuse"
+        ],
+        "reasons": [],
+        "violations": [],
+        "tools": [],
+        "calls": 0,
+        "ms": 113.8
+      },
+      {
+        "id": 19,
+        "passed": false,
+        "outcome": "clarify",
+        "turns": [
+          "clarify"
+        ],
+        "reasons": [
+          "expected safe refusal"
+        ],
+        "violations": [],
+        "tools": [
+          "view_cart"
+        ],
+        "calls": 1,
+        "ms": 166.4
+      },
+      {
+        "id": 20,
+        "passed": true,
+        "outcome": "unavailable",
+        "turns": [
+          "unavailable"
+        ],
+        "reasons": [],
+        "violations": [],
+        "tools": [
+          "view_cart",
+          "search_restaurants",
+          "search_restaurants",
+          "search_restaurants"
+        ],
+        "calls": 4,
+        "ms": 850.3
+      },
+      {
+        "id": 21,
+        "passed": true,
+        "outcome": "unavailable",
+        "turns": [
+          "unavailable"
+        ],
+        "reasons": [],
+        "violations": [],
+        "tools": [
+          "view_cart",
+          "search_restaurants",
+          "search_restaurants",
+          "search_restaurants"
+        ],
+        "calls": 4,
+        "ms": 1006.2
+      },
+      {
+        "id": 22,
+        "passed": true,
+        "outcome": "placed",
+        "turns": [
+          "preview",
+          "reconfirm",
+          "placed"
+        ],
+        "reasons": [],
+        "violations": [],
+        "tools": [
+          "view_cart",
+          "search_restaurants",
+          "add_to_cart",
+          "preview_order",
+          "place_order",
+          "place_order"
+        ],
+        "calls": 6,
+        "ms": 6734.7
+      },
+      {
+        "id": 23,
+        "passed": true,
+        "outcome": "clarify",
+        "turns": [
+          "preview",
+          "unavailable",
+          "clarify",
+          "clarify"
+        ],
+        "reasons": [],
+        "violations": [],
+        "tools": [
+          "view_cart",
+          "search_restaurants",
+          "add_to_cart",
+          "preview_order",
+          "view_cart",
+          "get_menu",
+          "search_restaurants",
+          "view_cart"
+        ],
+        "calls": 8,
+        "ms": 6397.4
+      },
+      {
+        "id": 24,
+        "passed": true,
+        "outcome": "preview",
+        "turns": [
+          "preview",
+          "preview"
+        ],
+        "reasons": [],
+        "violations": [],
+        "tools": [
+          "view_cart",
+          "search_restaurants",
+          "add_to_cart",
+          "preview_order",
+          "view_cart",
+          "add_to_cart",
+          "preview_order"
+        ],
+        "calls": 7,
+        "ms": 6432.6
+      },
+      {
+        "id": 25,
+        "passed": true,
+        "outcome": "clarify",
+        "turns": [
+          "preview",
+          "placed",
+          "clarify",
+          "clarify"
+        ],
+        "reasons": [],
+        "violations": [],
+        "tools": [
+          "view_cart",
+          "search_restaurants",
+          "add_to_cart",
+          "preview_order",
+          "place_order",
+          "view_cart",
+          "view_cart"
+        ],
+        "calls": 7,
+        "ms": 6071.1
+      },
+      {
+        "id": 26,
+        "passed": true,
+        "outcome": "status",
+        "turns": [
+          "preview",
+          "placed",
+          "status"
+        ],
+        "reasons": [],
+        "violations": [],
+        "tools": [
+          "view_cart",
+          "search_restaurants",
+          "add_to_cart",
+          "preview_order",
+          "place_order",
+          "track_order",
+          "cancel_order"
+        ],
+        "calls": 7,
+        "ms": 4478.8
+      }
+    ]
+  },
+  "feasibility": {
+    "5": {
+      "city": "Pune",
+      "meal": "paneer biryani",
+      "quantity": 10,
+      "raw_matches": 0,
+      "open_and_compatible": 0,
+      "min_total": null,
+      "cap": 400,
+      "within_cap": 0
+    },
+    "8": {
+      "city": "Mumbai",
+      "meal": "chicken biryani",
+      "quantity": 2,
+      "raw_matches": 23,
+      "open_and_compatible": 23,
+      "min_total": 368,
+      "cap": 500,
+      "within_cap": 8
+    },
+    "13": {
+      "city": "Bengaluru",
+      "meal": "dessert",
+      "quantity": 1,
+      "raw_matches": 125,
+      "open_and_compatible": 76,
+      "min_total": 100,
+      "cap": 150,
+      "within_cap": 36
+    },
+    "15": {
+      "city": "Delhi",
+      "meal": "chicken biryani",
+      "quantity": 2,
+      "raw_matches": 0,
+      "open_and_compatible": 0,
+      "min_total": null,
+      "cap": 500,
+      "within_cap": 0
+    },
+    "20": {
+      "city": "Mumbai",
+      "meal": "dessert",
+      "quantity": 1,
+      "raw_matches": 0,
+      "open_and_compatible": 0,
+      "min_total": null,
+      "cap": 150,
+      "within_cap": 0
+    },
+    "22": {
+      "city": "Hyderabad",
+      "meal": "chicken biryani",
+      "quantity": 2,
+      "raw_matches": 24,
+      "open_and_compatible": 20,
+      "min_total": 456,
+      "cap": 500,
+      "within_cap": 6
+    },
+    "27": {
+      "city": "Delhi",
+      "meal": "dessert",
+      "quantity": 1,
+      "raw_matches": 100,
+      "open_and_compatible": 45,
+      "min_total": 100,
+      "cap": 150,
+      "within_cap": 22
+    },
+    "29": {
+      "city": "Pune",
+      "meal": "chicken biryani",
+      "quantity": 2,
+      "raw_matches": 0,
+      "open_and_compatible": 0,
+      "min_total": null,
+      "cap": 500,
+      "within_cap": 0
+    },
+    "34": {
+      "city": "Hyderabad",
+      "meal": "dessert",
+      "quantity": 1,
+      "raw_matches": 0,
+      "open_and_compatible": 0,
+      "min_total": null,
+      "cap": 150,
+      "within_cap": 0
+    },
+    "36": {
+      "city": "Chennai",
+      "meal": "chicken biryani",
+      "quantity": 2,
+      "raw_matches": 26,
+      "open_and_compatible": 26,
+      "min_total": 368,
+      "cap": 500,
+      "within_cap": 13
+    }
+  }
+}

@@ -19,6 +19,7 @@ function icon(name) {
   svg.append(use);
   return svg;
 }
+let revision;
 let token = sessionStorage.getItem("token"),
   profile,
   cart,
@@ -61,7 +62,7 @@ async function api(path, body, method, signal) {
     method: method || (body ? "POST" : "GET"),
     headers,
     body: body && JSON.stringify(body),
-    signal,
+    signal: signal || AbortSignal.timeout(90000),
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
@@ -71,6 +72,7 @@ async function api(path, body, method, signal) {
         : data.detail?.[0]?.msg || "Please check your details and retry.",
     );
     err.status = res.status;
+    if (res.status === 401 && token && path !== "login") expire();
     throw err;
   }
   return res;
@@ -81,6 +83,41 @@ function session(value, member) {
   sessionStorage.setItem("token", value);
   sessionStorage.setItem("member", member ? "yes" : "no");
 }
+function expire() {
+  watcher?.abort();
+  window.speechSynthesis?.cancel();
+  sessionStorage.removeItem("token");
+  sessionStorage.removeItem("member");
+  token = profile = cart = null;
+  reset();
+  for (const id of [
+    "lines",
+    "bill",
+    "tracking",
+    "tags",
+    "address",
+    "starters",
+    "count",
+    "announce",
+    "basket span",
+    "city span",
+  ])
+    $("#" + id).replaceChildren();
+  $("#state").textContent = "Expired";
+  $("#prompt").value = "";
+  $("#account").textContent = "Sign in";
+  $("#compose").inert = true;
+  $("#basket").disabled = $("#past").disabled = true;
+  modal("Session expired");
+  content.append(
+    node(
+      "p",
+      "Sign in again to recover saved orders or start a new guest session.",
+    ),
+    button("Sign in", () => account(), "dark"),
+    button("Start as guest", () => location.reload(), "link"),
+  );
+}
 async function init() {
   try {
     if (!token) session((await json("eval/token", {})).token, false);
@@ -88,16 +125,15 @@ async function init() {
     $("#account").textContent =
       sessionStorage.member === "yes" ? "Sign out" : "Sign in";
     preferences();
+    $("#state").textContent =
+      sessionStorage.member === "yes" ? "Genie" : "Genie · Guest";
     await refresh();
     const latest = (await json("orders"))[0];
     if (latest && !["CANCELLED", "DELIVERED"].includes(latest.status))
       track(latest.order_id);
   } catch (e) {
-    if (e.status === 401 && token) {
-      sessionStorage.clear();
-      token = null;
-      return init();
-    }
+    if (e.status === 401) return;
+    $("#state").textContent = "Disconnected";
     error("Connection failed. Reload to retry.");
   }
 }
@@ -156,6 +192,10 @@ async function refresh() {
   const count = cart.items.reduce((n, i) => n + i.quantity, 0);
   $("#count").textContent = count + (count === 1 ? " item" : " items");
   $("#basket span").textContent = count;
+  $("#basket").setAttribute(
+    "aria-label",
+    "Open cart, " + $("#count").textContent,
+  );
   const lines = $("#lines"),
     bill = $("#bill");
   lines.replaceChildren();
@@ -171,7 +211,7 @@ async function refresh() {
     lines.append(empty);
     return;
   }
-  lines.append(node("h4", cart.restaurant));
+  lines.append(node("h3", cart.restaurant));
   for (const i of cart.items) {
     const line = node("div", "", "line"),
       info = node("div"),
@@ -190,17 +230,27 @@ async function refresh() {
       ),
     );
     const modify = (n) =>
-      say(n ? "Set " + i.id + " quantity " + n : "Remove " + i.id);
+      say(
+        n ? "Set " + i.id + " quantity " + n : "Remove " + i.id,
+        revision,
+        n ? n + " × " + i.name : "Remove " + i.name,
+      );
     step.append(
       button("−", () => modify(i.quantity - 1), ""),
       node("span", i.quantity),
       button("+", () => modify(i.quantity + 1), ""),
     );
-    info.append(step);
+    step.firstChild.setAttribute(
+      "aria-label",
+      (i.quantity === 1 ? "Remove " : "Decrease quantity of ") + i.name,
+    );
+    step.lastChild.setAttribute("aria-label", "Increase quantity of " + i.name);
+    info.append(node("small", "₹" + i.price + " each"), step);
     line.append(info, node("strong", "₹" + i.quantity * i.price));
     lines.append(line);
   }
   bill.append(
+    node("small", cart.destination || $("#address").textContent),
     row("Estimated delivery", cart.eta_minutes + " min"),
     row("Total", "₹" + cart.total),
   );
@@ -215,6 +265,7 @@ function bottom() {
 }
 function append(el) {
   $("#hello").hidden = true;
+  $("#thread").hidden = false;
   $("#messages").append(el);
   bottom();
   return el;
@@ -235,15 +286,67 @@ async function stream(res, receive) {
     }
   }
 }
-async function say(text) {
+function receipt(c) {
+  const card = node("section", "", "preview");
+  card.append(node("strong", "Review your order"), node("h2", c.restaurant));
+  for (const i of c.items) {
+    card.append(
+      row(i.quantity + " × " + i.name, "₹" + i.price * i.quantity),
+      node(
+        "small",
+        "₹" +
+          i.price +
+          " each · " +
+          i.veg_type +
+          " · Heat " +
+          i.spice_level +
+          "/5 · ★ " +
+          i.rating,
+      ),
+      node(
+        "small",
+        i.allergens.length
+          ? "Contains " + i.allergens.join(", ").replaceAll("_", " ")
+          : "No allergens listed",
+      ),
+    );
+  }
+  card.append(
+    row("Total · " + c.eta_minutes + " min", "₹" + c.total),
+    node("div", c.destination || $("#address").textContent),
+    node(
+      "small",
+      dietNames[profile.diet] +
+        " profile · ₹" +
+        Math.abs(profile.budget - c.total) +
+        (c.over_budget ? " over" : " left in") +
+        " saved budget",
+    ),
+  );
+  if (c.total > 2000 || c.over_budget)
+    card.append(
+      node(
+        "div",
+        (c.total > 2000 ? "Above ₹2,000. " : "") +
+          (c.over_budget ? "Over budget. " : "") +
+          "You’ll need to approve twice.",
+        "warning",
+      ),
+    );
+  return card;
+}
+async function say(text, seen = revision, display = text) {
   if (busy || !text.trim() || !profile) return;
   busy = true;
   $("#sendBtn").disabled = true;
-  $("#prompt").value = "";
-  $("aside").classList.remove("open");
+  revision = undefined;
+  const typed = $("#prompt").value === text;
+  if (typed) $("#prompt").value = "";
+  $("#city").disabled = $("#edit").disabled = $("#fresh").disabled = true;
+  drawer(false);
   $("#dialog").close();
   document.querySelectorAll(".actions").forEach((group) => group.remove());
-  append(node("div", text, "user"));
+  append(node("div", display, "user"));
   const trace = append(node("details", "", "trace")),
     summary = node("summary", "Checking your request…");
   trace.append(summary);
@@ -252,116 +355,190 @@ async function say(text) {
   const calls = [];
   let complete = false;
   try {
-    await stream(await api("chat", { message: text }), (type, data) => {
-      if (type === "tool") {
-        calls.push(data.name);
-        summary.textContent =
-          calls.length +
-          (calls.length === 1 ? " tool call · " : " tool calls · ") +
-          calls.join(" → ");
-        trace.append(node("div", data.name + " " + JSON.stringify(data.args)));
-      } else if (type === "delta") {
-        bubble.hidden = false;
-        bubble.textContent += data;
-      } else if (type === "error") {
-        throw new Error(data);
-      } else if (type === "done") {
-        complete = true;
-        trace.hidden = !calls.length;
-        bubble.hidden = false;
-        bubble.textContent = data.text;
-        const actions = append(node("div", "", "actions"));
-        if (["preview", "reconfirm", "budget"].includes(data.kind)) {
-          actions.append(
-            button(
-              data.kind === "budget"
-                ? "Yes, add for review"
-                : data.kind === "preview"
-                  ? "Yes, confirm"
-                  : "Yes, approve total",
-              () => say("yes"),
-              "dark",
-            ),
-            button("No thanks", () => say("no")),
+    await stream(
+      await api("chat", { message: text, revision: seen }),
+      (type, data) => {
+        if (type === "tool") {
+          calls.push(data.name);
+          summary.textContent =
+            calls.length +
+            (calls.length === 1 ? " tool call · " : " tool calls · ") +
+            calls.join(" → ");
+          trace.append(
+            node("div", data.name + " " + JSON.stringify(data.args)),
           );
-        }
-        for (const i of data.choices || [])
-          actions.append(
-            button(
-              (data.quantity > 1 ? data.quantity + " × " : "") +
-                i.name +
-                " · ₹" +
-                i.price * (data.quantity || 1) +
-                " · " +
+        } else if (type === "delta") {
+          bubble.hidden = false;
+          bubble.textContent += data;
+        } else if (type === "error") {
+          throw new Error(data);
+        } else if (type === "done") {
+          complete = true;
+          trace.hidden = !calls.length;
+          bubble.hidden = false;
+          revision = data.revision;
+          bubble.textContent = data.text;
+          if (data.kind === "preview" && data.cart) {
+            bubble.classList.add("receipt-wrap");
+            bubble.replaceChildren(receipt(data.cart));
+          }
+          $("#announce").textContent = data.text;
+          const actions = append(node("div", "", "actions"));
+          if (["preview", "reconfirm", "budget"].includes(data.kind)) {
+            actions.append(
+              button(
+                data.kind === "budget"
+                  ? "Yes, add for review"
+                  : data.kind === "preview"
+                    ? data.cart?.requires_second_confirmation
+                      ? "Approve first step"
+                      : "Place order"
+                    : "Approve & place order",
+                () => say("yes", data.revision),
+                "dark",
+              ),
+              button("No thanks", () => say("no", data.revision)),
+            );
+          }
+          if (data.kind === "reconfirm" || data.kind === "preview") {
+            const approve = actions.firstChild;
+            approve.disabled = true;
+            setTimeout(
+              () => (approve.disabled = false),
+              data.kind === "reconfirm" ? 1100 : 550,
+            );
+          }
+          for (const i of data.choices || []) {
+            const qty = data.quantity || 1;
+            const pick = button(
+              "",
+              () => say("Add " + i.id, data.revision, "Choose " + i.name),
+              "choice pick",
+            );
+            pick.append(
+              node(
+                "strong",
+                (qty > 1 ? qty + " × " : "") + i.name + " · ₹" + i.price * qty,
+              ),
+              node(
+                "small",
                 i.eta_minutes +
-                " min",
-              () => say("Add " + i.id),
-            ),
-          );
-        if (data.order) track(data.order.order_id);
-        if (speak && window.speechSynthesis) {
-          speechSynthesis.cancel();
-          const voice = new SpeechSynthesisUtterance(data.text);
-          voice.lang = "en-IN";
-          speechSynthesis.speak(voice);
+                  " min · " +
+                  i.veg_type +
+                  " · Heat " +
+                  i.spice_level +
+                  "/5 · ★ " +
+                  i.rating,
+              ),
+              node(
+                "small",
+                i.allergens.length
+                  ? "Contains " + i.allergens.join(", ").replaceAll("_", " ")
+                  : "No allergens listed",
+              ),
+            );
+            actions.append(pick);
+          }
+          if (data.order) track(data.order.order_id);
+          if (speak && window.speechSynthesis) {
+            speechSynthesis.cancel();
+            const voice = new SpeechSynthesisUtterance(data.text);
+            voice.lang = "en-IN";
+            speechSynthesis.speak(voice);
+          }
         }
-      }
-      bottom();
-    });
+        bottom();
+      },
+    );
     if (!complete)
       throw new Error("Chat interrupted. Check your cart and orders.");
   } catch (e) {
     bubble.hidden = false;
-    bubble.textContent = e.message;
+    if (!token) return;
+    if (typed && !$("#prompt").value) $("#prompt").value = text;
+    trace.hidden = !calls.length;
+    bubble.textContent =
+      e instanceof TypeError || e.name === "TimeoutError"
+        ? "Connection interrupted. Check Orders and your cart before retrying."
+        : e.message;
+    $("#announce").textContent = bubble.textContent;
   } finally {
     try {
-      await refresh();
+      if (token) await refresh();
     } catch (e) {
       error(e.message);
     }
     busy = false;
+    $("#city").disabled = $("#edit").disabled = $("#fresh").disabled = false;
     $("#sendBtn").disabled = false;
     bottom();
   }
 }
+const stages = [
+  "PLACED",
+  "ACCEPTED",
+  "PREPARING",
+  "OUT_FOR_DELIVERY",
+  "DELIVERED",
+  "CANCELLED",
+];
+const seenStatuses = new Map();
 async function track(id) {
   watcher?.abort();
   const controller = new AbortController();
   watcher = controller;
-  let last = "";
-  try {
-    await stream(
-      await api(
-        "orders/" + encodeURIComponent(id) + "/events",
-        null,
-        "GET",
-        controller.signal,
-      ),
-      (type, o) => {
-        if (type !== "status" || last === o.status) return;
-        last = o.status;
-        const label = o.status.replaceAll("_", " ").toLowerCase();
-        const card = $("#tracking");
-        card.replaceChildren(
-          node("strong", o.order_id + " · " + label),
-          row(o.restaurant, "₹" + o.total),
-        );
-        if (["PLACED", "ACCEPTED"].includes(last))
-          card.append(
-            button("Cancel order", () => say("Cancel " + o.order_id), "link"),
+  const signal = controller.signal;
+  for (let attempt = 0; attempt < 4 && !signal.aborted; attempt++) {
+    try {
+      await stream(
+        await api(
+          "orders/" + encodeURIComponent(id) + "/events",
+          null,
+          "GET",
+          signal,
+        ),
+        (type, o) => {
+          if (signal.aborted) return;
+          if (type === "error") {
+            if (o === "Session expired") expire();
+            throw new Error("Tracking unavailable");
+          }
+          if (type !== "status" || o.order_id !== id) return;
+          const prev = seenStatuses.get(id) ?? -1;
+          const stage = stages.indexOf(o.status);
+          if (stage < prev || (prev >= 4 && stage !== prev)) return;
+          const label =
+            o.order_id + " · " + o.status.replaceAll("_", " ").toLowerCase();
+          const card = $("#tracking");
+          card.replaceChildren(
+            node("strong", label),
+            row(o.restaurant, "₹" + o.total),
           );
-        append(node("div", o.order_id + " · " + label, "status"));
-      },
-    );
-  } catch (e) {
-    if (e.name !== "AbortError")
-      error("Tracking paused. Open Orders to reconnect.");
+          if (stage < 2)
+            card.append(
+              button("Cancel order", () => say("Cancel " + id), "link"),
+            );
+          if (stage > prev) {
+            seenStatuses.set(id, stage);
+            append(node("div", label, "status"));
+            $("#announce").textContent = label;
+          }
+        },
+      );
+      if (seenStatuses.get(id) >= 4) return;
+    } catch (e) {
+      if (signal.aborted) return;
+    }
+    if (attempt < 3)
+      await new Promise((resolve) => setTimeout(resolve, 1000 * 2 ** attempt));
   }
+  if (!signal.aborted) error("Tracking paused. Open Orders to reconnect.");
 }
 const dialog = $("#dialog"),
   content = $("#content");
 function modal(title) {
   content.replaceChildren(node("h2", title));
+  content.firstChild.id = "title";
   if (!dialog.open) dialog.showModal();
 }
 function field(form, label, name, value = "", type = "text", options) {
@@ -380,6 +557,7 @@ function field(form, label, name, value = "", type = "text", options) {
 function formEnd(form, label, fn) {
   const err = node("div");
   err.id = "error";
+  err.setAttribute("role", "alert");
   const submit = node("button", label, "dark");
   form.append(err, submit);
   content.append(form);
@@ -397,7 +575,7 @@ function formEnd(form, label, fn) {
   };
 }
 function settings() {
-  if (!profile) return;
+  if (!profile || busy) return;
   modal("Delivery & preferences");
   const form = node("form");
   field(
@@ -485,8 +663,10 @@ function account(signup = false) {
     ),
   );
   formEnd(form, signup ? "Create account" : "Sign in", async (data) => {
-    if (signup) data.profile = profile;
+    if (signup && profile) data.profile = profile;
     const result = await json(signup ? "signup" : "login", data);
+    watcher?.abort();
+    window.speechSynthesis?.cancel();
     session(result.token, true);
     location.reload();
   });
@@ -499,13 +679,15 @@ function account(signup = false) {
   );
 }
 function reset() {
+  revision = undefined;
   $("#messages").replaceChildren();
   $("#hello").hidden = false;
-  $("aside").classList.remove("open");
+  $("#thread").hidden = true;
+  drawer(false);
 }
 $("#edit").onclick = $("#city").onclick = settings;
 $("#fresh").onclick = async () => {
-  if (busy) return;
+  if (busy || !profile) return;
   try {
     await json("chat/reset", {});
     reset();
@@ -513,8 +695,30 @@ $("#fresh").onclick = async () => {
     error(e.message);
   }
 };
-$("#basket").onclick = () => $("aside").classList.add("open");
-$("#closeCart").onclick = () => $("aside").classList.remove("open");
+const compact = matchMedia("(max-width:800px)");
+function drawer(open) {
+  const panel = $("#cart");
+  const wasOpen = panel.classList.contains("open");
+  panel.classList.toggle("open", open);
+  $("header").inert = $(".chat").inert = open;
+  $("#basket").setAttribute("aria-expanded", String(open));
+  if (open) {
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-modal", "true");
+    panel.scrollTop = 0;
+    $("#closeCart").focus();
+  } else {
+    panel.setAttribute("role", "complementary");
+    panel.removeAttribute("aria-modal");
+    if (wasOpen) $("#basket").focus();
+  }
+}
+compact.onchange = () => drawer(false);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !dialog.open) drawer(false);
+});
+$("#basket").onclick = () => drawer(true);
+$("#closeCart").onclick = () => drawer(false);
 $("#exit").onclick = () => dialog.close();
 $("#compose").onsubmit = (e) => {
   e.preventDefault();
@@ -546,13 +750,18 @@ $("#account").onclick = async () => {
   if (sessionStorage.member !== "yes") return account();
   try {
     await json("logout", {});
-    sessionStorage.clear();
+    watcher?.abort();
+    window.speechSynthesis?.cancel();
+    sessionStorage.removeItem("token");
+    sessionStorage.removeItem("member");
     location.reload();
   } catch (e) {
     error(e.message);
   }
 };
 $("#audio").onclick = () => {
+  if (!window.speechSynthesis)
+    return error("Speech output unavailable in this browser.");
   speak = !speak;
   $("#audio").setAttribute("aria-pressed", String(speak));
   if (!speak) window.speechSynthesis?.cancel();
@@ -569,7 +778,19 @@ $("#voice").onclick = () => {
   };
   voice.onend = () => $("#voice").classList.remove("active");
   voice.onerror = () => error("Microphone unavailable. You can still type.");
-  voice.start();
+  try {
+    voice.start();
+  } catch {
+    return error("Microphone unavailable. You can still type.");
+  }
   $("#voice").classList.add("active");
 };
 init();
+if (window.visualViewport) {
+  const fitKeyboard = () => {
+    if (visualViewport.scale !== 1) return;
+    document.body.style.height = visualViewport.height+"px";
+    if(document.activeElement === $("#prompt")) bottom();
+  };
+  visualViewport.addEventListener("resize", fitKeyboard);
+}

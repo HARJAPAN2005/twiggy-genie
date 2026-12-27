@@ -2,8 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1"
+    />
     <meta name="theme-color" content="#faf8f4" />
+    <link rel="icon" href="data:," />
     <title>Twiggy Genie · Food chat</title>
     <link rel="stylesheet" href="/static/style.css" />
     <script defer src="/static/app.js"></script>
@@ -55,21 +59,26 @@
         >twiggy<b>genie</b>
       </div>
       <button id="city">
-        <svg><use href="#pin" /></svg><span>Bengaluru</span>⌄
+        <svg><use href="#pin" /></svg><span>Bengaluru</span><svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg>
       </button>
       <div class="space"></div>
-      <button id="past">
+      <button id="past" aria-label="Orders">
         <svg><use href="#clock" /></svg> Orders
       </button>
       <button id="account">Sign in</button>
-      <button id="basket">
+      <button
+        id="basket"
+        aria-label="Open cart"
+        aria-expanded="false"
+        aria-controls="cart"
+      >
         <svg><use href="#bag" /></svg><span>0</span>
       </button>
     </header>
     <main>
       <section class="chat">
         <div class="bar">
-          <span class="live"></span>Genie
+          <span class="live"></span><span id="state">Connecting…</span>
           <span class="muted">/ &nbsp;Food assistant</span>
           <div class="space"></div>
           <button
@@ -120,12 +129,14 @@
             </svg>
             <h1>What are you <em>craving?</em></h1>
             <p>
-              Tell me your mood, budget or dietary needs. <br />I’ll find a
-              match and check with you before ordering.
+              Tell me your taste, budget or dietary needs.<br />
+              You’ll review the cart before ordering.
             </p>
             <div id="starters"></div>
           </div>
-          <div id="messages" aria-live="polite"></div>
+          <h1 class="sr" id="thread" hidden>Food conversation</h1>
+          <div id="messages"></div>
+          <div class="sr" id="announce" role="status"></div>
         </div>
         <form id="compose">
           <input
@@ -149,11 +160,10 @@
           </button>
         </form>
         <small class="foot"
-          >Simulated orders · No real payments · Check allergen labels before
-          confirming</small
+          >Simulated orders · Check allergens before confirming</small
         >
       </section>
-      <aside>
+      <div id="cart" role="complementary" aria-label="Your cart">
         <div class="row">
           <h2>
             <svg><use href="#bag" /></svg>Your cart
@@ -181,12 +191,13 @@
           rel="noopener"
           >Connect an MCP client <svg><use href="#arrow" /></svg
         ></a>
-      </aside>
+      </div>
     </main>
-    <dialog id="dialog">
+    <dialog id="dialog" aria-labelledby="title">
       <button id="exit" aria-label="Close">×</button>
       <div id="content"></div>
     </dialog>
     <div role="alert" id="toast" hidden></div>
   </body>
 </html>
+

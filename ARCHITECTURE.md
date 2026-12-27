@@ -21,9 +21,9 @@ flowchart TD
 
 | File | Responsibility |
 | --- | --- |
-| main.py | ASGI lifecycle, sessions, HTTP boundary, REST façade, SSE and UI assets |
-| gateway.py | Official FastMCP server, input constraints, structured outputs and user resolution |
-| catalog.py | Seed data, profile validation, distance, eligibility and filtering |
+| main.py | ASGI lifecycle, sessions, bounded chunked/fixed body limit (`BodyLimitMiddleware`), validation error sanitization, HTTP boundary, revision guard, REST façade, SSE and UI assets |
+| gateway.py | Official FastMCP server (`Registry` strict input validation), structured outputs and user resolution |
+| catalog.py | Seed data, profile validation (finite coordinates within 50 km), distance, eligibility and filtering |
 | commerce.py | Atomic edits, checkout capability, order snapshots, cancellation and simulator |
 | storage.py | SQL transactions, Argon2id passwords and bearer sessions |
 | genie.py and retrieval.py | Language parsing, state transitions, fuzzy dish lookup and tool orchestration |

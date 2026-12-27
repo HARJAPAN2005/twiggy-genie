@@ -2,24 +2,12 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
-from fastapi.testclient import TestClient
+
 
 import catalog
 import commerce
 import storage
 from evaluate import turn
-from main import app, attempts
-
-
-@pytest.fixture(scope="module")
-def client(tmp_path_factory):
-    import os
-
-    assert not os.getenv("DATABASE_URL"), "Run tests against an isolated local database"
-    os.environ["DB_FILE"] = str(tmp_path_factory.mktemp("twiggy") / "test.db")
-    attempts.clear()
-    with TestClient(app) as c:
-        yield c
 
 
 def token(c, **profile):
@@ -223,7 +211,11 @@ def test_lifecycle(monkeypatch):
 
 def chat(c, t, text):
     with TestClientWrapper(c, t) as scoped:
-        return turn(scoped, text)[0]
+        revisions = c.__dict__.setdefault("chat_revisions", {})
+        scoped.revision = revisions.get(t)
+        result = turn(scoped, text)[0]
+        revisions[t] = scoped.revision
+        return result
 
 
 class TestClientWrapper:
