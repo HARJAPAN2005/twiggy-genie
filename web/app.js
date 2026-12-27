@@ -81,10 +81,12 @@ function error(message) {
     return;
   }
   const toast = $("#toast");
-  toast.textContent = message;
+  const dismiss = button("×", () => (toast.hidden = true), "");
+  dismiss.setAttribute("aria-label", "Dismiss notification");
+  toast.replaceChildren(document.createTextNode(message), dismiss);
   toast.hidden = false;
   clearTimeout(timer);
-  timer = setTimeout(() => (toast.hidden = true), 4500);
+  timer = setTimeout(() => (toast.hidden = true), 5000);
 }
 async function api(path, body, method, signal) {
   const headers = {};
@@ -258,6 +260,20 @@ function renderStarters(ctxSuggestion) {
     b.append(badge, copy, go);
     $("#starters").append(b);
   }
+  const h = $("#hinglishStrip");
+  if (h) {
+    const chip = button(
+      "",
+      () => say("Mujhe kuch teekha chahiye 300 ke andar, bina peanuts"),
+      "hinglish-chip",
+    );
+    chip.append(
+      icon("globe"),
+      document.createTextNode("Try Hinglish · "),
+      node("strong", "“teekha 300 ke andar, bina peanuts”"),
+    );
+    h.replaceChildren(chip);
+  }
 }
 function preferences() {
   $("#city span").textContent = profile.city;
@@ -310,6 +326,7 @@ async function refresh() {
       icon("bag"),
       node("h3", "Your cart is empty"),
       node("p", "Ask Genie for a dish to get started."),
+      button("Browse top picks", () => say("Show three options"), "empty-cta"),
     );
     lines.append(empty);
     return;
@@ -440,6 +457,9 @@ function receipt(c) {
   );
   card.append(dest);
   if (c.total > 2000 || c.over_budget) {
+    const bar = node("div", "", "step-bar");
+    bar.setAttribute("aria-hidden", "true");
+    bar.append(node("span", "", "lit"), node("span", ""));
     const warn = node("div", "", "warning");
     warn.append(
       icon("alert"),
@@ -449,9 +469,47 @@ function receipt(c) {
           "You’ll need to approve twice.",
       ),
     );
-    card.append(warn);
+    card.append(bar, warn);
   }
   return card;
+}
+function traceRow(name, args) {
+  const line = node("div", "", "trace-step");
+  line.append(node("span", name, "trace-name"));
+  for (const [k, v] of Object.entries(args || {})) {
+    if (v === null || v === undefined || v === "") continue;
+    const val = Array.isArray(v) ? v.join(",") : String(v);
+    line.append(node("span", k + ": " + val, "trace-arg"));
+  }
+  return line;
+}
+function followUpChips(kind, rev) {
+  const presets = {
+    preview: [
+      ["Make it two", "make it two"],
+      ["Less spicy", "swap for something less spicy"],
+    ],
+    placed: [
+      ["Where is it?", "track order"],
+      ["Order again later", "show three options"],
+    ],
+    unavailable: [
+      ["Show safe options", "Show three options"],
+      ["Cheaper picks", "Show cheapest food under ₹" + profile.budget],
+    ],
+    clarify: [
+      ["Something spicy", "Something spicy under ₹300"],
+      ["Show 3 options", "Show three options"],
+    ],
+    declined: [["Show 3 options", "Show three options"]],
+  };
+  const items = presets[kind];
+  if (!items?.length) return null;
+  const wrap = node("div", "", "quick-chips");
+  for (const [label, prompt] of items) {
+    wrap.append(button(label, () => say(prompt, rev), "quick-chip"));
+  }
+  return wrap;
 }
 function optionCard(i, qty, rev) {
   const pick = button(
@@ -491,11 +549,16 @@ async function say(text, seen = revision, display = text) {
   $("#city").disabled = $("#edit").disabled = $("#fresh").disabled = true;
   drawer(false);
   $("#dialog").close();
-  document.querySelectorAll(".actions").forEach((group) => group.remove());
+  document
+    .querySelectorAll(".actions, .quick-chips")
+    .forEach((group) => group.remove());
   append(node("div", display, "user"));
   const trace = append(node("details", "", "trace")),
     summary = node("summary", "Checking your request…", "loading");
   trace.append(summary);
+  const typing = append(node("div", "", "typing-dots"));
+  typing.setAttribute("aria-hidden", "true");
+  typing.append(node("i"), node("i"), node("i"));
   const bubble = append(node("div", "", "bottext"));
   bubble.hidden = true;
   const calls = [];
@@ -510,16 +573,16 @@ async function say(text, seen = revision, display = text) {
             calls.length +
             (calls.length === 1 ? " tool call · " : " tool calls · ") +
             calls.join(" → ");
-          trace.append(
-            node("div", data.name + " " + JSON.stringify(data.args)),
-          );
+          trace.append(traceRow(data.name, data.args));
         } else if (type === "delta") {
+          typing.remove();
           bubble.hidden = false;
           bubble.textContent += data;
         } else if (type === "error") {
           throw new Error(data);
         } else if (type === "done") {
           complete = true;
+          typing.remove();
           summary.classList.remove("loading");
           trace.hidden = !calls.length;
           bubble.hidden = false;
@@ -528,6 +591,18 @@ async function say(text, seen = revision, display = text) {
           if (data.kind === "preview" && data.cart) {
             bubble.classList.add("receipt-wrap");
             bubble.replaceChildren(receipt(data.cart));
+          } else if (data.kind === "reconfirm") {
+            const box = node("div", "", "reconfirm-card");
+            const bar = node("div", "", "step-bar");
+            bar.setAttribute("aria-hidden", "true");
+            bar.append(node("span", "", "done"), node("span", "", "lit"));
+            box.append(
+              node("strong", "Step 2 of 2 · Final confirmation"),
+              node("div", data.text),
+              bar,
+            );
+            bubble.classList.add("receipt-wrap");
+            bubble.replaceChildren(box);
           }
           $("#announce").textContent = data.text;
           const actions = append(node("div", "", "actions"));
@@ -558,6 +633,9 @@ async function say(text, seen = revision, display = text) {
           for (const i of data.choices || []) {
             actions.append(optionCard(i, data.quantity || 1, data.revision));
           }
+          if (!actions.childElementCount) actions.remove();
+          const chips = followUpChips(data.kind, data.revision);
+          if (chips) append(chips);
           if (data.order) track(data.order.order_id);
           if (speak && window.speechSynthesis) {
             speechSynthesis.cancel();
@@ -572,8 +650,10 @@ async function say(text, seen = revision, display = text) {
     if (!complete)
       throw new Error("Chat interrupted. Check your cart and orders.");
   } catch (e) {
+    typing.remove();
     summary.classList.remove("loading");
     bubble.hidden = false;
+    bubble.classList.add("is-error");
     if (!token) return;
     if (typed && !$("#prompt").value) $("#prompt").value = text;
     trace.hidden = !calls.length;
@@ -582,6 +662,14 @@ async function say(text, seen = revision, display = text) {
         ? "Connection interrupted. Check Orders and your cart before retrying."
         : e.message;
     $("#announce").textContent = bubble.textContent;
+    const retryWrap = append(node("div", "", "actions"));
+    const retryBtn = button(
+      "",
+      () => say(text, seen, display),
+      "retry-btn",
+    );
+    retryBtn.append(icon("refresh"), document.createTextNode("Retry"));
+    retryWrap.append(retryBtn);
   } finally {
     try {
       if (token) await refresh();
@@ -603,10 +691,20 @@ const stages = [
   "CANCELLED",
 ];
 const stepLabels = ["Placed", "Accepted", "Kitchen", "Way", "Done"];
+const stepMessages = [
+  "Waiting for restaurant confirmation",
+  "Kitchen accepted · preparing soon",
+  "Chef is preparing your meal",
+  "Rider is on the way to you",
+  "Delivered · enjoy your meal!",
+];
 const seenStatuses = new Map();
 function buildStepper(stage) {
   const wrap = node("div", "", "stepper");
   wrap.setAttribute("aria-hidden", "true");
+  const fill = node("div", "", "stepper-fill");
+  fill.style.width = Math.min(80, Math.max(0, (stage / 4) * 80)) + "%";
+  wrap.append(fill);
   for (let idx = 0; idx < stepLabels.length; idx++) {
     const cls =
       idx < stage || stage === 4
@@ -657,9 +755,14 @@ async function track(id) {
           );
           card.replaceChildren(head, row(o.restaurant, "₹" + o.total));
           if (o.status !== "CANCELLED") {
-            card.append(buildStepper(stage));
+            card.append(
+              buildStepper(stage),
+              node("small", stepMessages[stage] || "", "track-sub"),
+            );
           } else {
-            card.append(node("small", "Order cancelled · no further updates"));
+            card.append(
+              node("small", "Order cancelled · no further updates", "track-sub"),
+            );
           }
           if (stage < 2)
             card.append(
@@ -721,6 +824,7 @@ function formEnd(form, label, fn) {
   form.onsubmit = async (e) => {
     e.preventDefault();
     submit.disabled = true;
+    submit.textContent = "Working…";
     try {
       await fn(Object.fromEntries(new FormData(form)));
       dialog.close();
@@ -728,6 +832,7 @@ function formEnd(form, label, fn) {
       error(e.message);
     } finally {
       submit.disabled = false;
+      submit.textContent = label;
     }
   };
 }
@@ -766,6 +871,23 @@ function settings() {
   budget.min = 1;
   budget.max = 100000;
   budget.required = true;
+  const presets = node("div", "", "budget-presets");
+  const syncPresets = () => {
+    presets.querySelectorAll("button").forEach((b) => {
+      b.classList.toggle("selected", Number(budget.value) === Number(b.dataset.val));
+    });
+  };
+  for (const amt of [300, 500, 1000, 2000, 5000]) {
+    const b = button("₹" + amt, () => {
+      budget.value = amt;
+      syncPresets();
+    }, "");
+    b.dataset.val = String(amt);
+    presets.append(b);
+  }
+  budget.oninput = syncPresets;
+  syncPresets();
+  form.append(presets);
   const choices = node("div");
   choices.id = "checks";
   for (const a of allergens) {
@@ -887,17 +1009,45 @@ $("#past").onclick = async () => {
     const orders = await json("orders");
     updateUsual(orders);
     modal("Recent orders");
-    if (!orders.length) content.append(node("p", "No orders yet."));
-    for (const o of orders) {
-      content.append(
-        row(o.restaurant, "₹" + o.total),
-        node(
-          "small",
-          o.items.map((i) => i.quantity + " × " + i.name).join(", "),
+    if (!orders.length) {
+      const empty = node("div", "", "orders-empty");
+      empty.append(
+        icon("bag"),
+        node("p", "No orders yet — try Genie to place your first simulated order."),
+        button(
+          "Browse top picks",
+          () => {
+            dialog.close();
+            say("Show three options");
+          },
+          "empty-cta",
         ),
-        node("p", o.status.replaceAll("_", " ")),
+      );
+      content.append(empty);
+    }
+    for (const o of orders) {
+      const card = node("div", "", "order-card");
+      const head = node("div", "", "order-card-head");
+      const badgeCls =
+        o.status === "CANCELLED"
+          ? "is-cancelled"
+          : o.status === "DELIVERED"
+            ? ""
+            : "is-active";
+      head.append(
+        node("strong", o.restaurant),
+        node("span", o.status.replaceAll("_", " "), "order-badge " + badgeCls),
+      );
+      const itemsText = o.items
+        .map((i) => i.quantity + " × " + i.name)
+        .join(", ");
+      const meta = node("div", "", "order-meta");
+      meta.append(
+        node("span", o.order_id + " · ₹" + o.total, "order-id"),
         button("Track " + o.order_id, () => say("Track " + o.order_id), "link"),
       );
+      card.append(head, node("small", itemsText), meta);
+      content.append(card);
     }
     if (orders.length)
       content.append(button("Get my usual", () => say("My usual"), "dark"));
@@ -954,6 +1104,16 @@ $("#voice").onclick = () => {
   $("#voice").classList.add("active");
 };
 init();
+const scroller = $("#scroll"),
+  jumpBtn = $("#jumpBottom");
+if (scroller && jumpBtn) {
+  scroller.addEventListener("scroll", () => {
+    const dist =
+      scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
+    jumpBtn.hidden = dist < 120;
+  });
+  jumpBtn.onclick = bottom;
+}
 if (window.visualViewport) {
   const fitKeyboard = () => {
     if (visualViewport.scale !== 1) return;
