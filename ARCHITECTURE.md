@@ -71,6 +71,22 @@ flowchart TD
 
 Placement rechecks time, user, cart, prices, restaurant and diet under lock. Order insertion, clearing the cart and invalidating the capability commit together. Concurrent reuse leaves one winner. A high-value first attempt returns placed=false and invalidates the old ID. The original expiry still applies. External clients are responsible for obtaining human consent. Possession of an ID proves the protocol step, not what an external host displayed.
 
+## Data model
+
+| Table | Columns | Purpose |
+| --- | --- | --- |
+| `shoppers` | `uid` (PK), `email` (unique), `password_hash`, `state` (JSON) | One user aggregate holding profile (city, address, coords, diet, allergens, budget), cart lines, version, active preview snapshot/digest, and conversation state. |
+| `sessions` | `digest` (PK), `uid` (FK → `shoppers`), `expires` | SHA-256 digests of opaque bearer tokens with 7-day expiry and immediate logout revocation. |
+| `orders` | `id` (PK), `uid` (FK → `shoppers`), `placed`, `snapshot` (JSON), `cancelled` | Immutable priced order and delivery snapshots indexed by `(uid, placed DESC)` with durable cancellation flag. |
+
+## Trade-offs
+
+- **Deterministic planner over hosted LLM:** Rules + char 2–4 gram TF-IDF guarantee `$0` evaluator cost, fast responses, zero API-key dependency, and predictable safety boundaries, at the cost of narrower handling of unseen phrasing or long compound requests.
+- **SQLite default with PostgreSQL support:** Zero-config local startup and verified PostgreSQL 18 schema (`twiggy`) row locking. On Render free tier without `DATABASE_URL` attached, SQLite storage is ephemeral across restarts/sleeps.
+- **In-process turn locks & single worker:** Simple, race-free locking per shopper bucket for one Uvicorn worker; horizontal scaling across multiple replicas would require distributed locks and shared rate limiting.
+- **Bearer-only MCP auth:** Directly matches the challenge's `/api/eval/token` contract with no OAuth discovery layer; OAuth-only MCP clients would require an adapter.
+- **Simulated ETA & status:** Great-circle distance + `prep_minutes` with elapsed-time stage derivation keeps live tracking reliable across sleep without background workers, without modeling live traffic or riders.
+
 ## Order simulation and failure handling
 
 Status is derived from elapsed server time since the committed order. Every STEP_SECONDS the order advances through PLACED, ACCEPTED, PREPARING, OUT_FOR_DELIVERY and DELIVERED. A durable cancellation flag stops progression. Cancellation is permitted during the first two stages. The SSE endpoint checks the owned order every two seconds, emits changes and closes at terminal status. Reopening Orders resumes from authoritative state. No background job is required during hosting sleep.

@@ -94,6 +94,23 @@ Run a Python web service using `pip install -r requirements.txt` and `python -m 
 
 Set DATABASE_URL to a dedicated PostgreSQL connection string with TLS and schema permissions for persistent state. DB_SCHEMA=twiggy targets a pre-created private twiggy schema. Without DATABASE_URL the default is local twiggy.db, configurable with DB_FILE. STEP_SECONDS defaults to 20. Never expose database credentials in frontend code.
 
-## Scope
+## Scope, feature status & AI usage log
 
-The planner uses language rules, character n-gram TF-IDF matching and explicit conversation state. There is no hosted generative model. Unknown phrasing, long compound orders and unsupported ingredients can require rephrasing. Hinglish support covers a limited vocabulary. The app filters the supplied allergen metadata and cannot certify cross-contact or unlisted ingredients. No real delivery, payment, group ordering or medical assurance is provided.
+| Area | Status | Notes |
+| --- | --- | --- |
+| M1 Auth & profile | Complete (SQLite live; PG local) | Argon2id signup/login/logout, guest & `/api/eval/token` isolation, city/address/coords/diet/allergens/budget. PG 18 private schema `twiggy` verified via `postgres_check.py`; Render currently uses ephemeral SQLite. |
+| M2 Commerce API | Complete | 120 venues, 3,000 dishes, single-dish joint filters including `spice_level` `0..5`, distance ETA (50 km cap), closed-venue blocking, full order lifecycle & cancellation cutoff. |
+| M3 MCP server | Complete | Authenticated Streamable HTTP `/mcp` with all 8 exact typed tools, `MCP 2025-11-25`, verified via Python SDK and `@modelcontextprotocol/inspector@2.21.0`. |
+| M4 Genie agent | Complete | Rule-based + char 2–4 gram TF-IDF planner (no hosted LLM), multi-turn edits, swaps, ordinals, clarifying questions, preview-first checkout. |
+| M5 Guardrails in code | Complete | Allergens, diets, >₹2,000 & over-budget two-step rotating confirmations, all 8 injected venue descriptions stripped at load time. |
+| M6 Evals | Complete | Reproducible `evaluate.py` with independent raw-dataset oracle: `35/40` supplied (`0` violations), `25/26` held-out (`0` violations), `$0` model cost. |
+| G1–G3 | Complete | Streaming SSE + readable pill tool trace (G1), `"my usual"` + proactive reorder banner (G2), live 5-step SSE order tracking pushed into chat (G3). |
+| Bonus | 3/4 live | Opt-in browser voice I/O (`en-IN`, editable transcript), Hinglish, IST time-of-day + `/api/context` weather suggestions (graceful fallback). Group orders via shared link are not built. |
+
+**Test logins / no password required:** No pre-seeded personal credentials are shipped. Open the live app to start immediately as an isolated **Guest** (Bengaluru, veg, ₹500), click **Sign in → Create an account** with any fictional test email and 10+ character password, or call `POST /api/eval/token` to mint a fresh isolated bearer token.
+
+**Environment template:** See [.env.example](.env.example). No API keys or external database are required to run locally.
+
+**AI usage log:** Built and reviewed with AI coding assistants (Codex and Antigravity) across architecture review, implementation, test authoring, visual/responsive QA, bug fixes (including `spice_level=0`, `NaN` validation, and chunked body handling), and documentation. All code, tests, benchmarks, and live deployments were executed and verified locally and on Render; the final submission and declaration are reviewed and submitted by the author.
+
+**Limitations:** The planner uses deterministic language rules and character n-gram TF-IDF matching (no hosted generative model). Unknown phrasing, long compound orders, and unsupported ingredients can require rephrasing. Hinglish covers a limited vocabulary. Allergen filtering relies solely on the supplied metadata and cannot certify cross-contact or unlisted ingredients. No real delivery, payment, group ordering, or medical assurance is provided.
