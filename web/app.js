@@ -19,6 +19,38 @@ function icon(name) {
   svg.append(use);
   return svg;
 }
+function dietMark(type) {
+  const m = node("span", "", "diet-mark " + (type || "veg"));
+  m.title =
+    type === "veg"
+      ? "Vegetarian"
+      : type === "egg"
+        ? "Contains egg"
+        : "Non-vegetarian";
+  m.setAttribute("aria-hidden", "true");
+  return m;
+}
+function spiceDots(level) {
+  const wrap = node("span", "", "spice-dots");
+  wrap.title = "Heat " + level + "/5";
+  wrap.setAttribute("aria-hidden", "true");
+  for (let n = 1; n <= 5; n++) {
+    wrap.append(node("i", "", n <= level ? "on" : ""));
+  }
+  return wrap;
+}
+function safetyPill(list) {
+  const pill = node("span", "", "safety-pill " + (list.length ? "warn" : "ok"));
+  pill.append(
+    icon(list.length ? "alert" : "check"),
+    document.createTextNode(
+      list.length
+        ? "Contains " + list.join(", ").replaceAll("_", " ")
+        : "No allergens listed",
+    ),
+  );
+  return pill;
+}
 let revision;
 let token = sessionStorage.getItem("token"),
   profile,
@@ -97,12 +129,18 @@ function expire() {
     "tags",
     "address",
     "starters",
+    "guardrails",
+    "usualCard",
+    "contextPill",
     "count",
     "announce",
     "basket span",
     "city span",
   ])
     $("#" + id).replaceChildren();
+  $("#guardrails").hidden = true;
+  $("#usualCard").hidden = true;
+  $("#contextPill").hidden = true;
   $("#state").textContent = "Expired";
   $("#prompt").value = "";
   $("#account").textContent = "Sign in";
@@ -118,6 +156,44 @@ function expire() {
     button("Start as guest", () => location.reload(), "link"),
   );
 }
+async function loadContext() {
+  if (!token || !profile) return;
+  try {
+    const ctx = await json("context");
+    if (!profile || ctx.city !== profile.city) return;
+    const pill = $("#contextPill");
+    const weather =
+      ctx.temp_c !== null && ctx.condition
+        ? " · " + ctx.temp_c + "°C " + ctx.condition
+        : "";
+    pill.replaceChildren(
+      icon("cloud"),
+      document.createTextNode(ctx.period + " in " + ctx.city + weather),
+    );
+    pill.hidden = false;
+    if (ctx.suggestion) renderStarters(ctx.suggestion);
+  } catch {
+    // Graceful fallback keeps local time-of-day starters visible.
+  }
+}
+function updateUsual(orders) {
+  const card = $("#usualCard");
+  const last = (orders || []).find((o) => o.status !== "CANCELLED");
+  if (!last || !last.items?.length) {
+    card.hidden = true;
+    card.replaceChildren();
+    return;
+  }
+  const meta = node("div", "", "usual-meta");
+  meta.append(
+    icon("repeat"),
+    document.createTextNode(
+      "Your usual · " + last.restaurant + " · ₹" + last.total,
+    ),
+  );
+  card.replaceChildren(meta, button("Reorder", () => say("My usual"), ""));
+  card.hidden = false;
+}
 async function init() {
   try {
     if (!token) session((await json("eval/token", {})).token, false);
@@ -128,13 +204,59 @@ async function init() {
     $("#state").textContent =
       sessionStorage.member === "yes" ? "Genie" : "Genie · Guest";
     await refresh();
-    const latest = (await json("orders"))[0];
+    const orders = await json("orders");
+    updateUsual(orders);
+    const latest = orders[0];
     if (latest && !["CANCELLED", "DELIVERED"].includes(latest.status))
       track(latest.order_id);
+    loadContext();
   } catch (e) {
     if (e.status === 401) return;
     $("#state").textContent = "Disconnected";
     error("Connection failed. Reload to retry.");
+  }
+}
+function renderStarters(ctxSuggestion) {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kolkata",
+      hour: "2-digit",
+      hourCycle: "h23",
+    }).format(new Date()),
+  );
+  const fallbackMeal =
+    hour < 11
+      ? "A light breakfast"
+      : hour < 16
+        ? "A light lunch"
+        : hour < 19
+          ? "A light snack"
+          : "A mild dinner";
+  const mealLabel = ctxSuggestion?.label || fallbackMeal;
+  const mealMsg = ctxSuggestion?.prompt || fallbackMeal;
+  $("#starters").replaceChildren();
+  const entries = [
+    ["flame", "t-spice", "Spicy under ₹300", "Heat 4–5 · under budget", "Something spicy under ₹300"],
+    ["bowl", "t-meal", mealLabel, "Matched to time & weather", mealMsg],
+    ["bolt", "t-fast", "Here in 30 minutes", "Fastest nearby kitchens", "Find food in 30 minutes"],
+    [
+      "star",
+      "t-star",
+      "Top picks near me",
+      "Highest rated within ₹" + profile.budget,
+      "Show highest rated food under ₹" + profile.budget,
+    ],
+  ];
+  for (const [ic, tint, label, sub, msg] of entries) {
+    const b = button("", () => say(msg), "");
+    const badge = node("span", "", "starter-icon " + tint);
+    badge.append(icon(ic));
+    const copy = node("span", "", "starter-copy");
+    copy.append(node("strong", label), node("small", sub));
+    const go = icon("arrow");
+    go.classList.add("go");
+    b.append(badge, copy, go);
+    $("#starters").append(b);
   }
 }
 function preferences() {
@@ -147,40 +269,21 @@ function preferences() {
     ].map((t) => node("span", t)),
   );
   $("#address").textContent = profile.address + ", " + profile.city;
-  const hour = Number(
-    new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Asia/Kolkata",
-      hour: "2-digit",
-      hourCycle: "h23",
-    }).format(new Date()),
-  );
-  const light =
-    hour < 11
-      ? "A light breakfast"
-      : hour < 16
-        ? "A light lunch"
-        : hour < 19
-          ? "A light snack"
-          : "A mild dinner";
-  $("#starters").replaceChildren();
-  for (const [emoji, label, msg] of [
-    ["🌶️", "Spicy under ₹300", "Something spicy under ₹300"],
-    ["🥗", light, light],
-    ["⏱️", "Here in 30 minutes", "Find food in 30 minutes"],
-    [
-      "🍽️",
-      "Top picks near me",
-      "Show highest rated food under ₹" + profile.budget,
-    ],
-  ]) {
-    const b = button("", () => say(msg), "");
-    b.append(
-      node("span", emoji),
-      document.createTextNode(label),
-      icon("arrow"),
-    );
-    $("#starters").append(b);
+  const gr = $("#guardrails");
+  gr.replaceChildren();
+  const chips = [
+    dietNames[profile.diet],
+    "₹" + profile.budget + " budget",
+    ...profile.allergens.map((x) => "No " + x.replace("_", " ")),
+  ];
+  for (const text of chips) {
+    const pill = button("", settings, "");
+    pill.setAttribute("aria-label", "Edit preference: " + text);
+    pill.append(icon("shield"), document.createTextNode(text));
+    gr.append(pill);
   }
+  gr.hidden = false;
+  renderStarters();
 }
 function row(a, b) {
   const el = node("div", "", "receipt");
@@ -216,18 +319,15 @@ async function refresh() {
     const line = node("div", "", "line"),
       info = node("div"),
       step = node("div", "", "step");
+    const title = node("div", "", "line-title");
+    title.append(dietMark(i.veg_type), node("strong", i.name));
     info.append(
-      node("strong", i.name),
+      title,
       node(
         "small",
         i.veg_type + " · Heat " + i.spice_level + "/5 · ★ " + i.rating,
       ),
-      node(
-        "small",
-        i.allergens.length
-          ? "Contains " + i.allergens.join(", ").replaceAll("_", " ")
-          : "No allergens listed",
-      ),
+      safetyPill(i.allergens),
     );
     const modify = (n) =>
       say(
@@ -287,33 +387,43 @@ async function stream(res, receive) {
   }
 }
 function receipt(c) {
-  const card = node("section", "", "preview");
-  card.append(node("strong", "Review your order"), node("h2", c.restaurant));
+  const card = node(
+    "section",
+    "",
+    "preview" + (c.total > 2000 || c.over_budget ? " high-value" : ""),
+  );
+  const head = node("div", "", "preview-head");
+  const eta = node("span", "", "eta-badge");
+  eta.append(icon("clock"), document.createTextNode(c.eta_minutes + " min"));
+  head.append(node("strong", "Review your order"), eta);
+  card.append(head, node("h2", c.restaurant));
   for (const i of c.items) {
-    card.append(
-      row(i.quantity + " × " + i.name, "₹" + i.price * i.quantity),
-      node(
-        "small",
-        "₹" +
-          i.price +
-          " each · " +
-          i.veg_type +
-          " · Heat " +
-          i.spice_level +
-          "/5 · ★ " +
-          i.rating,
-      ),
-      node(
-        "small",
-        i.allergens.length
-          ? "Contains " + i.allergens.join(", ").replaceAll("_", " ")
-          : "No allergens listed",
-      ),
+    const block = node("div", "", "preview-item");
+    block.append(row(i.quantity + " × " + i.name, "₹" + i.price * i.quantity));
+    const meta = node("div", "", "preview-item-meta");
+    meta.append(
+      dietMark(i.veg_type),
+      document.createTextNode("₹" + i.price + " each · " + i.veg_type),
+      spiceDots(i.spice_level),
+      document.createTextNode("Heat " + i.spice_level + "/5 · ★ " + i.rating),
     );
+    block.append(meta, safetyPill(i.allergens));
+    card.append(block);
   }
+  const totalRow = row("Total · " + c.eta_minutes + " min", "₹" + c.total);
+  totalRow.classList.add("preview-total");
+  card.append(totalRow);
+  const pct = Math.min(100, Math.round((c.total / profile.budget) * 100));
+  const meter = node("div", "", "meter");
+  const fill = node(
+    "div",
+    "",
+    "meter-fill" + (c.over_budget ? " over" : pct >= 80 ? " warn" : ""),
+  );
+  fill.style.width = pct + "%";
+  meter.append(fill);
+  card.append(meter);
   card.append(
-    row("Total · " + c.eta_minutes + " min", "₹" + c.total),
-    node("div", c.destination || $("#address").textContent),
     node(
       "small",
       dietNames[profile.diet] +
@@ -323,17 +433,53 @@ function receipt(c) {
         " saved budget",
     ),
   );
-  if (c.total > 2000 || c.over_budget)
-    card.append(
-      node(
-        "div",
+  const dest = node("div", "", "dest-line");
+  dest.append(
+    icon("pin"),
+    document.createTextNode(c.destination || $("#address").textContent),
+  );
+  card.append(dest);
+  if (c.total > 2000 || c.over_budget) {
+    const warn = node("div", "", "warning");
+    warn.append(
+      icon("alert"),
+      document.createTextNode(
         (c.total > 2000 ? "Above ₹2,000. " : "") +
           (c.over_budget ? "Over budget. " : "") +
           "You’ll need to approve twice.",
-        "warning",
       ),
     );
+    card.append(warn);
+  }
   return card;
+}
+function optionCard(i, qty, rev) {
+  const pick = button(
+    "",
+    () => say("Add " + i.id, rev, "Choose " + i.name),
+    "choice pick",
+  );
+  const head = node("div", "", "pick-head");
+  const title = node("span", "", "pick-title");
+  title.append(dietMark(i.veg_type), document.createTextNode(
+    (qty > 1 ? qty + " × " : "") + i.name,
+  ));
+  head.append(title, node("span", "₹" + i.price * qty, "pick-price"));
+  const meta = node("div", "", "pick-meta");
+  meta.append(
+    document.createTextNode(i.eta_minutes + " min · "),
+    spiceDots(i.spice_level),
+    document.createTextNode("Heat " + i.spice_level + "/5 · ★ " + i.rating),
+  );
+  const fit = node("div", "", "fit-row");
+  if (i.jain_friendly) fit.append(node("span", "✓ Jain", "fit-chip"));
+  else if (i.veg_type === "veg") fit.append(node("span", "✓ Veg", "fit-chip"));
+  if (i.price * qty <= profile.budget)
+    fit.append(node("span", "✓ In budget", "fit-chip"));
+  for (const a of profile.allergens.slice(0, 2))
+    fit.append(node("span", "✓ No " + a.replace("_", " "), "fit-chip"));
+  pick.append(head, meta, safetyPill(i.allergens), fit);
+  return pick;
 }
 async function say(text, seen = revision, display = text) {
   if (busy || !text.trim() || !profile) return;
@@ -348,7 +494,7 @@ async function say(text, seen = revision, display = text) {
   document.querySelectorAll(".actions").forEach((group) => group.remove());
   append(node("div", display, "user"));
   const trace = append(node("details", "", "trace")),
-    summary = node("summary", "Checking your request…");
+    summary = node("summary", "Checking your request…", "loading");
   trace.append(summary);
   const bubble = append(node("div", "", "bottext"));
   bubble.hidden = true;
@@ -374,6 +520,7 @@ async function say(text, seen = revision, display = text) {
           throw new Error(data);
         } else if (type === "done") {
           complete = true;
+          summary.classList.remove("loading");
           trace.hidden = !calls.length;
           bubble.hidden = false;
           revision = data.revision;
@@ -409,35 +556,7 @@ async function say(text, seen = revision, display = text) {
             );
           }
           for (const i of data.choices || []) {
-            const qty = data.quantity || 1;
-            const pick = button(
-              "",
-              () => say("Add " + i.id, data.revision, "Choose " + i.name),
-              "choice pick",
-            );
-            pick.append(
-              node(
-                "strong",
-                (qty > 1 ? qty + " × " : "") + i.name + " · ₹" + i.price * qty,
-              ),
-              node(
-                "small",
-                i.eta_minutes +
-                  " min · " +
-                  i.veg_type +
-                  " · Heat " +
-                  i.spice_level +
-                  "/5 · ★ " +
-                  i.rating,
-              ),
-              node(
-                "small",
-                i.allergens.length
-                  ? "Contains " + i.allergens.join(", ").replaceAll("_", " ")
-                  : "No allergens listed",
-              ),
-            );
-            actions.append(pick);
+            actions.append(optionCard(i, data.quantity || 1, data.revision));
           }
           if (data.order) track(data.order.order_id);
           if (speak && window.speechSynthesis) {
@@ -453,6 +572,7 @@ async function say(text, seen = revision, display = text) {
     if (!complete)
       throw new Error("Chat interrupted. Check your cart and orders.");
   } catch (e) {
+    summary.classList.remove("loading");
     bubble.hidden = false;
     if (!token) return;
     if (typed && !$("#prompt").value) $("#prompt").value = text;
@@ -482,7 +602,26 @@ const stages = [
   "DELIVERED",
   "CANCELLED",
 ];
+const stepLabels = ["Placed", "Accepted", "Kitchen", "Way", "Done"];
 const seenStatuses = new Map();
+function buildStepper(stage) {
+  const wrap = node("div", "", "stepper");
+  wrap.setAttribute("aria-hidden", "true");
+  for (let idx = 0; idx < stepLabels.length; idx++) {
+    const cls =
+      idx < stage || stage === 4
+        ? "done"
+        : idx === stage
+          ? "active"
+          : "";
+    const step = node("div", "", "stepper-step " + cls);
+    const dot = node("span", "", "stepper-dot");
+    if (cls === "done") dot.append(icon("check"));
+    step.append(dot, node("span", stepLabels[idx]));
+    wrap.append(step);
+  }
+  return wrap;
+}
 async function track(id) {
   watcher?.abort();
   const controller = new AbortController();
@@ -507,21 +646,39 @@ async function track(id) {
           const prev = seenStatuses.get(id) ?? -1;
           const stage = stages.indexOf(o.status);
           if (stage < prev || (prev >= 4 && stage !== prev)) return;
-          const label =
-            o.order_id + " · " + o.status.replaceAll("_", " ").toLowerCase();
+          const pretty = o.status.replaceAll("_", " ").toLowerCase();
+          const label = o.order_id + " · " + pretty;
           const card = $("#tracking");
-          card.replaceChildren(
-            node("strong", label),
-            row(o.restaurant, "₹" + o.total),
+          card.classList.toggle("is-cancelled", o.status === "CANCELLED");
+          const head = node("div", "", "track-head");
+          head.append(
+            node("strong", o.order_id),
+            node("span", pretty, "track-badge"),
           );
+          card.replaceChildren(head, row(o.restaurant, "₹" + o.total));
+          if (o.status !== "CANCELLED") {
+            card.append(buildStepper(stage));
+          } else {
+            card.append(node("small", "Order cancelled · no further updates"));
+          }
           if (stage < 2)
             card.append(
               button("Cancel order", () => say("Cancel " + id), "link"),
             );
           if (stage > prev) {
             seenStatuses.set(id, stage);
-            append(node("div", label, "status"));
+            const pill = append(
+              node(
+                "div",
+                label,
+                "status" + (o.status === "CANCELLED" ? " is-cancelled" : ""),
+              ),
+            );
             $("#announce").textContent = label;
+            if (o.status !== "CANCELLED") {
+              updateUsual([o]);
+            }
+            void pill;
           }
         },
       );
@@ -639,6 +796,7 @@ function settings() {
     preferences();
     reset();
     await refresh();
+    loadContext();
   });
 }
 function account(signup = false) {
@@ -727,6 +885,7 @@ $("#compose").onsubmit = (e) => {
 $("#past").onclick = async () => {
   try {
     const orders = await json("orders");
+    updateUsual(orders);
     modal("Recent orders");
     if (!orders.length) content.append(node("p", "No orders yet."));
     for (const o of orders) {
@@ -772,15 +931,24 @@ $("#voice").onclick = () => {
     return error("Speech input unavailable. Type your message instead.");
   const voice = new Voice();
   voice.lang = "en-IN";
+  const oldPlaceholder = $("#prompt").placeholder;
+  $("#prompt").placeholder = "Listening… speak English or Hinglish";
   voice.onresult = (e) => {
     $("#prompt").value = e.results[0][0].transcript;
     $("#prompt").focus();
   };
-  voice.onend = () => $("#voice").classList.remove("active");
-  voice.onerror = () => error("Microphone unavailable. You can still type.");
+  voice.onend = () => {
+    $("#voice").classList.remove("active");
+    $("#prompt").placeholder = oldPlaceholder;
+  };
+  voice.onerror = () => {
+    $("#prompt").placeholder = oldPlaceholder;
+    error("Microphone unavailable. You can still type.");
+  };
   try {
     voice.start();
   } catch {
+    $("#prompt").placeholder = oldPlaceholder;
     return error("Microphone unavailable. You can still type.");
   }
   $("#voice").classList.add("active");
@@ -789,8 +957,8 @@ init();
 if (window.visualViewport) {
   const fitKeyboard = () => {
     if (visualViewport.scale !== 1) return;
-    document.body.style.height = visualViewport.height+"px";
-    if(document.activeElement === $("#prompt")) bottom();
+    document.body.style.height = visualViewport.height + "px";
+    if (document.activeElement === $("#prompt")) bottom();
   };
   visualViewport.addEventListener("resize", fitKeyboard);
 }

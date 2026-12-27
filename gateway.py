@@ -73,7 +73,7 @@ async def invoke(user, name, **args):
         local_uid.reset(token)
 
 
-Spice = Annotated[int, Field(ge=1, le=5)]
+Spice = Annotated[int, Field(ge=0, le=5)]
 DishId = Annotated[str, Field(pattern=r"^D[0-9]{4}$")]
 RestaurantId = Annotated[str, Field(pattern=r"^R[0-9]{3}$")]
 
@@ -88,7 +88,7 @@ async def search_restaurants(
     max_eta: Annotated[int, Field(ge=1)] | None = None,
     diet: Diet | None = None,
     exclude_allergens: list[Allergen] | None = None,
-    min_spice: Spice = 1,
+    min_spice: Spice = 0,
     max_spice: Spice = 5,
     restaurant_id: RestaurantId | None = None,
     limit: Annotated[int, Field(ge=1, le=20)] = 20,

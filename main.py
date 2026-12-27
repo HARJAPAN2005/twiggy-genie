@@ -6,10 +6,12 @@ from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+from datetime import datetime, timedelta, timezone
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+import httpx
 from mcp.server.fastmcp.exceptions import ToolError
 from pydantic import Field
 from starlette.concurrency import run_in_threadpool
@@ -38,6 +40,54 @@ app = FastAPI(title="Twiggy Genie", lifespan=lifespan)
 public = {"/api/eval/token", "/api/signup", "/api/login"}
 attempts = defaultdict(deque)
 locks = [asyncio.Lock() for _ in range(256)]
+weather_cache: dict[str, tuple[float, dict]] = {}
+
+
+def weather_label(code):
+    if code == 0:
+        return "Clear"
+    if code in (1, 2, 3):
+        return "Cloudy"
+    if code in (45, 48):
+        return "Misty"
+    if code in (51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82):
+        return "Rainy"
+    if code in (95, 96, 99):
+        return "Stormy"
+    return None
+
+
+def fetch_weather(city):
+    now = time.monotonic()
+    cached = weather_cache.get(city)
+    if cached and cached[0] > now:
+        return cached[1]
+    lat, lng = cat.centres[city]
+    info = {"temp_c": None, "condition": None, "weather_source": "time-of-day"}
+    try:
+        res = httpx.get(
+            "https://api.open-meteo.com/v1/forecast",
+            params={
+                "latitude": lat,
+                "longitude": lng,
+                "current": "temperature_2m,weather_code",
+            },
+            timeout=2.0,
+        )
+        res.raise_for_status()
+        current = res.json().get("current") or {}
+        temp = current.get("temperature_2m")
+        label = weather_label(current.get("weather_code"))
+        if isinstance(temp, (int, float)) and label:
+            info = {
+                "temp_c": round(temp),
+                "condition": label,
+                "weather_source": "open-meteo",
+            }
+    except (httpx.HTTPError, ValueError, TypeError):
+        pass
+    weather_cache[city] = (now + (600 if info["temp_c"] is not None else 60), info)
+    return info
 
 
 @app.exception_handler(RequestValidationError)
@@ -224,6 +274,34 @@ def logout(request: Request):
 @app.get("/api/profile")
 def me(request: Request):
     return gateway.profile(request.state.uid)
+
+
+@app.get("/api/context")
+async def context(request: Request):
+    p = await run_in_threadpool(gateway.profile, request.state.uid)
+    city, budget = p["city"], p["budget"]
+    hour = datetime.now(timezone(timedelta(hours=5, minutes=30))).hour
+    if hour < 11:
+        period, meal, msg = "Morning", "A light breakfast", f"Mild breakfast under ₹{budget}"
+    elif hour < 16:
+        period, meal, msg = "Afternoon", "A light lunch", f"Mild lunch under ₹{budget}"
+    elif hour < 19:
+        period, meal, msg = "Evening", "A light snack", f"Mild snack under ₹{budget}"
+    else:
+        period, meal, msg = "Night", "A mild dinner", f"Mild dinner under ₹{budget}"
+    w = await run_in_threadpool(fetch_weather, city)
+    if w["condition"] in ("Rainy", "Stormy"):
+        meal = "Cozy rainy-day spice"
+        msg = f"Something spicy under ₹{min(budget, 350)}"
+    elif w["temp_c"] is not None and w["temp_c"] >= 32:
+        meal = "Light & cool picks"
+        msg = f"Find mild food under ₹{budget}"
+    return dict(
+        city=city,
+        period=period,
+        **w,
+        suggestion={"label": meal, "prompt": msg},
+    )
 
 
 @app.put("/api/profile")

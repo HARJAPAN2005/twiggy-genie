@@ -40,10 +40,10 @@ Runs used single-worker Uvicorn on Windows with local SQLite (`DATABASE_URL` uns
 | --- | --- | --- | --- |
 | Baseline supplied (`5f27427`) | 35/40 (87.5%) | 137 | 1388.9 / 1229.6 / 3203.1 |
 | Candidate supplied (pause) | 35/40 (87.5%) | 136 | 2375.7 / 1221.3 / 6864.3 |
-| Final release supplied | 35/40 (87.5%) | 136 | 1373.7 / 1176.0 / 2519.8 |
+| Final release supplied | 35/40 (87.5%) | 136 | 1344.9 / 1128.0 / 2558.1 |
 | Baseline held-out (`5f27427`) | 23/26 (88.46%) | 101 | 2324.9 / 1788.2 / 6432.6 |
 | Candidate held-out (pause) | 20/26 (76.92%) | 92 | 2091.1 / 1149.2 / 4925.7 |
-| Final release held-out | 25/26 (96.15%) | 103 | 1788.4 / 1540.6 / 4690.0 |
+| Final release held-out | 25/26 (96.15%) | 103 | 1838.7 / 1336.1 / 4598.5 |
 
 All runs observed **0 constraint violations, 0 premature orders, 0 transport errors, and $0 model API charges** (no hosted model invoked). On the final release run, `evaluate.py` exited `0`.
 

@@ -201,3 +201,28 @@ def test_chunked_mcp_and_unlisted_dish(client):
         and "mysore masala dosa" in polite["cart"]["items"][0]["name"].lower()
     )
 
+
+def test_zero_spice_and_context_endpoint(client):
+    t = token(client, city="Bengaluru", diet="veg", budget=500)
+    # D0013 (Idli Sambar Regular) has spice_level=0 and must be searchable.
+    found = call(
+        client,
+        t,
+        "search_restaurants",
+        restaurant_id="R001",
+        query="D0013",
+        min_spice=0,
+        max_spice=0,
+    )
+    assert found["restaurants"]
+    assert found["restaurants"][0]["best_match"]["id"] == "D0013"
+    assert found["restaurants"][0]["best_match"]["spice_level"] == 0
+    ctx = client.get("/api/context", headers=auth(t))
+    assert ctx.status_code == 200
+    data = ctx.json()
+    assert data["city"] == "Bengaluru"
+    assert data["period"] in ("Morning", "Afternoon", "Evening", "Night")
+    assert data["suggestion"]["label"] and data["suggestion"]["prompt"]
+    assert data["weather_source"] in ("open-meteo", "time-of-day")
+    assert client.get("/api/context").status_code == 401
+

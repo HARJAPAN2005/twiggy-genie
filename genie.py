@@ -573,10 +573,10 @@ async def turn(user, message, queue):
                     rules.get("max_eta", 100000), target["eta_minutes"] - 1
                 )
             if re.search(r"less spicy|mild|kam mirch", text):
-                if target["spice_level"] == 1:
+                if target["spice_level"] == 0:
                     return reply(
                         "clarify",
-                        "This is already the mildest level. Would you like a different dish?",
+                        "This is already the mildest level (0/5). Would you like a different dish?",
                     )
                 rules["max_spice"] = target["spice_level"] - 1
         ids = previous.get("choices", [])
@@ -716,7 +716,7 @@ async def turn(user, message, queue):
                 and (not rules.get("veg") or d["veg_type"] == "veg")
                 and catalog.fits(d, rules.get("diet", "nonveg"))
                 and d["eta_minutes"] <= rules.get("max_eta", 100000)
-                and rules.get("min_spice", 1)
+                and rules.get("min_spice", 0)
                 <= d["spice_level"]
                 <= rules.get("max_spice", 5)
                 and rules.get("query", "").lower() in d["name"].lower()
